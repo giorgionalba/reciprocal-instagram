@@ -1,0 +1,38 @@
+{#- One account in the "Not following back" tab. -#}
+{% set s = account.status %}
+{% set active = s in ("queued", "processing") %}
+<li class="row{% if s == 'done' %} row--faded{% endif %}" id="{{ account.username | row_id }}"{% if row_oob %} hx-swap-oob="true"{% endif %}>
+  {% with username=account.username, spinning=(s == "processing") %}{% include "_avatar.html" %}{% endwith %}
+  <div class="row__info">
+    <a class="row__name" href="https://www.instagram.com/{{ account.username }}/" target="_blank" rel="noopener noreferrer">{{ account.username }}</a>
+    {% if s == "queued" %}
+      <span class="row__sub row__sub--queued">Queued</span>
+    {% elif s == "processing" %}
+      <span class="row__sub row__sub--queued">Unfollowing…</span>
+    {% elif s == "done" %}
+      <span class="row__sub">Unfollowed</span>
+    {% elif s in ("error", "not_found") %}
+      <span class="row__sub row__sub--error">{{ account.last_error | account_error }}</span>
+    {% elif s == "not_following" %}
+      <span class="row__sub">Already unfollowed</span>
+    {% elif account.followed_since %}
+      <span class="row__sub">Following since {{ account.followed_since | month_year }}</span>
+    {% endif %}
+  </div>
+  <div class="row__actions">
+    {% if s == "pending" %}
+      <button type="button" class="btn btn--secondary"
+              hx-post="/accounts/{{ account.username }}/keep" hx-target="#list" hx-include="#filters">Keep</button>
+      <button type="button" class="btn btn--primary"
+              hx-post="/accounts/{{ account.username }}/unfollow" hx-target="#{{ account.username | row_id }}" hx-swap="outerHTML">Unfollow</button>
+    {% elif s == "queued" %}
+      <button type="button" class="btn btn--outline"
+              hx-post="/accounts/{{ account.username }}/cancel" hx-target="#{{ account.username | row_id }}" hx-swap="outerHTML">Cancel</button>
+    {% elif s in ("error", "not_found") %}
+      <button type="button" class="btn btn--secondary"
+              hx-post="/accounts/{{ account.username }}/keep" hx-target="#list" hx-include="#filters">Remove from list</button>
+    {% elif s in ("done", "not_following") %}
+      <span class="done"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Done</span>
+    {% endif %}
+  </div>
+</li>

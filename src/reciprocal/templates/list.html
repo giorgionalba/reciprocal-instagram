@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Recíproco — Accounts{% endblock %}
+
+{% block header_meta %}
+<div class="header-meta">
+  {% if connected_as %}<span class="connected"><span class="dot" aria-hidden="true"></span>Connected as @{{ connected_as }}</span>{% endif %}
+  <span class="header-date">{{ data_label }}</span>
+  <div class="header-actions">
+    <a class="btn btn--outline" href="/setup">Upload export</a>
+    <button type="button" class="btn btn--secondary" hx-post="/scan" hx-target="#alerts" hx-swap="innerHTML"
+            hx-disabled-elt="this" {% if scanning %}disabled{% endif %}>Scan Instagram</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block main %}
+<main class="page">
+  {% include "_alerts.html" %}
+  <section class="card summary" aria-label="Account summary">
+    <div class="summary__main">
+      <h1 id="remaining-title">{% include "_remaining.html" %}</h1>
+      <p class="lead">You follow {{ following_count | thousands }} accounts. Choose who to unfollow or keep following.</p>
+    </div>
+    {% include "_day.html" %}
+  </section>
+
+  <section class="review" aria-label="Review accounts">
+    <div class="toolbar">
+      <nav class="tabs" aria-label="Account lists">
+        <a href="/"{% if tab == "pending" %} aria-current="page"{% endif %}>Not following back</a>
+        <a href="/?tab=kept"{% if tab == "kept" %} aria-current="page"{% endif %}>Kept <span id="kept-count">({{ kept_count | thousands }})</span></a>
+        <a href="/?tab=history"{% if tab == "history" %} aria-current="page"{% endif %}>History</a>
+      </nav>
+      <form id="filters" class="filters" role="search" action="/" method="get"
+            hx-get="/rows" hx-target="#list" hx-push-url="false"
+            hx-trigger="input changed delay:250ms from:#q, search from:#q, change from:#sort, submit">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <label class="search">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span class="sr">Search usernames</span>
+          <input id="q" type="search" name="q" value="{{ q }}" placeholder="Search usernames" autocomplete="off">
+        </label>
+        {% if tab != "history" %}
+        <label class="sr" for="sort">Sort accounts</label>
+        <select id="sort" name="sort" class="sort">
+          <option value="recent"{% if sort == "recent" %} selected{% endif %}>Newest first</option>
+          <option value="oldest"{% if sort == "oldest" %} selected{% endif %}>Oldest first</option>
+          <option value="name"{% if sort == "name" %} selected{% endif %}>By username</option>
+        </select>
+        {% endif %}
+      </form>
+    </div>
+    {% if tab == "pending" %}
+    <div class="bulk">
+      <span class="muted">Queue all pending accounts, then cancel the ones you want to keep before resuming.</span>
+      <button type="button" class="btn btn--outline" hx-post="/queue/all" hx-target="#list"
+              hx-include="#filters" hx-disabled-elt="this">Queue all</button>
+    </div>
+    {% endif %}
+    <ul id="list" class="list" aria-live="polite">
+      {% include "_rows.html" %}
+    </ul>
+  </section>
+
+  <p class="footnote">Your data stays on this computer. The queue processes one account at a time.</p>
+</main>
+{% endblock %}

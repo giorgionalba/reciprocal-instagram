@@ -1,0 +1,8 @@
+<div id="cta" class="cta-row"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if has_data %}
+    <a class="btn btn--primary btn--cta" href="/">Review accounts</a>
+  {% else %}
+    <button type="button" class="btn btn--primary btn--cta" disabled>Review accounts</button>
+    <span class="muted">Available after you import or scan your data.</span>
+  {% endif %}
+</div>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recíproco — primer uso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAFAFA}
+a{color:#0068D6}a:hover{color:#004FA3}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #0068D6;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FAFAFA; font-family: 'Figtree', system-ui, sans-serif; color: #262626">
+  <header style="background: #FFFFFF; border-bottom: 1px solid #DBDBDB">
+    <div style="max-width: 1040px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 10px">
+      <span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(from 210deg, #FEDA75, #FA7E1E, #D62976, #962FBF, #4F5BD5, #FEDA75); display: flex; align-items: center; justify-content: center">
+        <span style="width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; display: block"></span>
+      </span>
+      <span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">Recíproco</span>
+    </div>
+  </header>
+
+  <main style="max-width: 1040px; margin: 0 auto; padding: 48px 24px 56px; display: flex; flex-direction: column; gap: 32px">
+    <div style="display: flex; flex-direction: column; gap: 10px; max-width: 640px">
+      <h1 style="margin: 0; font-size: 40px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em">Descubrí quién no te sigue de vuelta</h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #737373">Dos pasos y listo. Todo queda en tu compu: tu contraseña la escribís solo en Instagram, nunca acá.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start">
+      <section style="background: #FFFFFF; border: 1px solid #DBDBDB; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="width: 32px; height: 32px; border-radius: 50%; background: #1A7A35; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+          </span>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 700">Conectá tu Instagram</h2>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #525252">Se abre una ventana de Instagram. Iniciás sesión vos, como siempre, y la sesión queda guardada en esta compu para las próximas veces.</p>
+        <div style="display: flex; align-items: center; gap: 12px; background: #EEF7F0; border-radius: 10px; padding: 14px 16px; font-size: 14px">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #1A8A3A; display: block; flex: none"></span>
+          <span>Conectado como <strong style="font-weight: 600">@tu_usuario</strong></span>
+          <button type="button" style="margin-left: auto; background: none; border: none; padding: 8px 0; color: #0068D6; font-weight: 600; font-size: 14px">Cambiar cuenta</button>
+        </div>
+      </section>
+
+      <section style="background: #FFFFFF; border: 1px solid #DBDBDB; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="width: 32px; height: 32px; border-radius: 50%; background: #262626; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px">2</span>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 700">Subí tus datos de Instagram</h2>
+        </div>
+        <ol style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.6; color: #525252; display: flex; flex-direction: column; gap: 4px">
+          <li>En Instagram, andá a <strong style="color: #262626; font-weight: 600">Centro de cuentas → Tu información y permisos → Descargar tu información</strong>.</li>
+          <li>Elegí solo <strong style="color: #262626; font-weight: 600">Seguidores y seguidos</strong>, en formato <strong style="color: #262626; font-weight: 600">JSON</strong>.</li>
+          <li>Cuando te llegue el aviso, bajá el .zip y soltalo acá abajo.</li>
+        </ol>
+        <label style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; border: 2px dashed #C7C7C7; border-radius: 12px; padding: 28px 20px; cursor: pointer; background: #FAFAFA">
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#D62976" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="m7 8 5-5 5 5"></path><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"></path></svg>
+          <span style="font-size: 15px; font-weight: 600">Soltá el .zip acá o <span style="color: #0068D6">elegí el archivo</span></span>
+          <span style="font-size: 13px; color: #737373">También sirven followers_1.json y following.json sueltos</span>
+          <input type="file" accept=".zip,.json" multiple style="position: absolute; width: 1px; height: 1px; opacity: 0">
+        </label>
+      </section>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 10px; background: #0068D6; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 16px">Ver quién no me sigue</a>
+      <span style="font-size: 14px; color: #737373">Se activa cuando subas tus datos.</span>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

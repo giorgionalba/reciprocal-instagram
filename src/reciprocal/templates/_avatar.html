@@ -1,0 +1,5 @@
+{#- Avatar with ring. `active` draws the gradient ring (queued/processing). -#}
+<div class="avatar" aria-hidden="true">
+  <div class="avatar__ring{% if active %} avatar__ring--active{% endif %}{% if spinning %} spin{% endif %}"></div>
+  <div class="avatar__face" style="background: {{ username | avatar_color }}">{{ username | initials }}</div>
+</div>

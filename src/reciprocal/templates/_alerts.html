@@ -1,0 +1,15 @@
+{#- Brake banner (role="alert") or scan progress, above the summary (HANDOFF 2). -#}
+<div id="alerts"{% if alerts_oob %} hx-swap-oob="true"{% endif %}>
+  {% if banner %}
+  <div class="banner" role="alert">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+    <div class="banner__text">
+      <strong>{{ banner.title }}</strong>
+      <span>{{ banner.detail }}</span>
+    </div>
+  </div>
+  {% endif %}
+  {% if scanning or scan_message %}
+    {% with poll=False %}{% include "_scan.html" %}{% endwith %}
+  {% endif %}
+</div>

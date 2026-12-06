@@ -1,0 +1,18 @@
+{#- Scan progress block (scan in progress). Polls itself on the setup page. -#}
+<div id="scan-panel" class="card scan" aria-live="polite"
+     {% if poll is not defined or poll %}{% if scanning %}hx-get="/scan" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}{% endif %}>
+  {% if scanning %}
+    <span>{% if scan_progress %}{{ scan_progress.message }}{% else %}Opening your profile…{% endif %}</span>
+    <div class="bar" aria-hidden="true"><div class="bar__fill" style="width: {% if scan_progress and scan_progress.total %}{{ [100, (100 * scan_progress.read / scan_progress.total) | round | int] | min }}{% else %}0{% endif %}%"></div></div>
+    <div class="summary__row">
+      <span class="muted">Queue paused during scan</span>
+      <button type="button" class="btn btn--outline" hx-post="/scan/cancel" hx-target="#scan-panel" hx-swap="outerHTML">Cancel scan</button>
+    </div>
+  {% elif complete %}
+    <span><strong>Done.</strong> {{ connected_as and ("Scanned @" ~ connected_as ~ ".") or "Scan complete." }}</span>
+    {% if scan_message %}<span class="muted">{{ scan_message }}.</span>{% endif %}
+    {% if poll is not defined or poll %}<a class="btn btn--primary" href="/">Review accounts</a>{% endif %}
+  {% elif scan_message %}
+    <span>{{ scan_message }}</span>
+  {% endif %}
+</div>

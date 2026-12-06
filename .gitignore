@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Local user data: Instagram session, database and exports
+browser-profile/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+exports/
+*.zip
+!tests/fixtures/*.zip
+
+# Env and OS
+.env
+.DS_Store

@@ -1,0 +1,18 @@
+{#- Daily progress and Pause/Resume. Polls itself to stay live (spec 6.3, 6.4). -#}
+<div id="live" class="summary__day" hx-get="/live?since={{ polled_at }}" hx-trigger="every 2s" hx-swap="outerHTML">
+  {% if snap.daily_limit %}
+  <div class="summary__row"><span class="summary__label">Today</span><span><strong>{{ snap.done_today | thousands }}</strong> <span class="muted">of {{ snap.daily_limit | thousands }} unfollowed</span></span></div>
+  <div class="bar" aria-hidden="true"><div class="bar__fill" style="width: {{ [100, (100 * snap.done_today / snap.daily_limit) | round | int] | min }}%"></div></div>
+  {% else %}
+  <div class="summary__row"><span class="summary__label">Today</span><span><strong>{{ snap.done_today | thousands }}</strong> <span class="muted">unfollowed</span></span></div>
+  {% endif %}
+  <div class="summary__row">
+    <span class="muted">{% if scanning %}Queue paused during scan{% else %}{{ progress_line }}{% endif %}</span>
+    {% if can_resume %}
+      <button type="button" class="btn btn--outline" hx-post="/queue/resume?since={{ polled_at }}" hx-target="#live" hx-swap="outerHTML">Resume</button>
+    {% else %}
+      <button type="button" class="btn btn--outline" hx-post="/queue/pause?since={{ polled_at }}" hx-target="#live" hx-swap="outerHTML"
+              {% if scanning %}disabled{% endif %}>Pause</button>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,10 @@
+{
+  "relationships_following": [
+    {"title": "ana.fotos", "string_list_data": [{"href": "https://www.instagram.com/_u/ana.fotos", "timestamp": 1600000000}]},
+    {"title": "beto_run", "string_list_data": [{"href": "https://www.instagram.com/_u/beto_run", "timestamp": 1610000000}]},
+    {"title": "carla.dev", "string_list_data": [{"href": "https://www.instagram.com/_u/carla.dev", "timestamp": 1620000000}]},
+    {"title": "Lucia.Codes", "string_list_data": [{"href": "https://www.instagram.com/_u/lucia.codes", "timestamp": 1677628800}]},
+    {"title": "cafe.palermo", "string_list_data": [{"href": "https://www.instagram.com/_u/cafe.palermo", "timestamp": 1627776000}]},
+    {"title": "", "string_list_data": [{"href": "https://www.instagram.com/_u/solo.href", "timestamp": 1700000000}]}
+  ]
+}

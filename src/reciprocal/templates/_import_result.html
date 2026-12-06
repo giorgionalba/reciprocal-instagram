@@ -1,0 +1,9 @@
+{% if error %}
+  {% include "_import_error.html" %}
+{% else %}
+  <div class="notice notice--ok">
+    <strong>Import complete.</strong> Following {{ result.following_count | thousands }} accounts with {{ result.followers_count | thousands }} followers.
+    {{ result.non_followers_count | thousands }} {% if result.non_followers_count == 1 %}account doesn’t follow{% else %}accounts don’t follow{% endif %} you back. {{ data_label }}.
+  </div>
+  {% with has_data=True, oob=True %}{% include "_cta.html" %}{% endwith %}
+{% endif %}

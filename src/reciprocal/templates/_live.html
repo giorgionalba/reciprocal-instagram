@@ -1,0 +1,7 @@
+{#- Response for the live poll: the daily panel plus out-of-band updates. -#}
+{% include "_day.html" %}
+{% with alerts_oob=True %}{% include "_alerts.html" %}{% endwith %}
+<h1 id="remaining-title" hx-swap-oob="true">{% include "_remaining.html" %}</h1>
+{% for account in rows %}
+  {% with row_oob=True %}{% include "_row.html" %}{% endwith %}
+{% endfor %}

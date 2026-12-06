@@ -1,0 +1,3 @@
+{#- Out-of-band refresh of the counters that change with the keep list. -#}
+<h1 id="remaining-title" hx-swap-oob="true">{% include "_remaining.html" %}</h1>
+<span id="kept-count" hx-swap-oob="true">({{ kept_count | thousands }})</span>

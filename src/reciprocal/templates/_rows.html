@@ -1,0 +1,47 @@
+{#- Contents of #list for the active tab. With `oob`, also refreshes the counters. -#}
+{% if tab == "kept" %}
+  {% for account in rows %}
+  <li class="row" id="{{ account.username | row_id }}">
+    {% with username=account.username, active=False, spinning=False %}{% include "_avatar.html" %}{% endwith %}
+    <div class="row__info">
+      <a class="row__name" href="https://www.instagram.com/{{ account.username }}/" target="_blank" rel="noopener noreferrer">{{ account.username }}</a>
+      {% if account.followed_since %}<span class="row__sub">Following since {{ account.followed_since | month_year }}</span>{% endif %}
+    </div>
+    <div class="row__actions">
+      <button type="button" class="btn btn--outline"
+              hx-post="/accounts/{{ account.username }}/unkeep" hx-target="#list" hx-include="#filters"
+              aria-label="Undo Keep for {{ account.username }}">Undo</button>
+    </div>
+  </li>
+  {% else %}
+  <li class="row row--empty">{% if q %}No accounts match “{{ q }}”.{% else %}Accounts you choose to keep following will appear here.{% endif %}</li>
+  {% endfor %}
+{% elif tab == "history" %}
+  {% for entry in rows %}
+  <li class="row">
+    {% with username=entry.username, active=False, spinning=False %}{% include "_avatar.html" %}{% endwith %}
+    <div class="row__info">
+      <a class="row__name" href="https://www.instagram.com/{{ entry.username }}/" target="_blank" rel="noopener noreferrer">{{ entry.username }}</a>
+      <span class="row__sub">{{ entry.created_at | short_date }}</span>
+    </div>
+    <div class="row__actions">
+      {% if entry.result == "done" %}<span class="done">Unfollowed</span>
+      {% elif entry.result == "not_following" %}<span class="row__sub">Already unfollowed</span>
+      {% elif entry.result == "not_found" %}<span class="row__sub row__sub--error">Profile unavailable</span>
+      {% elif entry.result in ("blocked", "challenge", "logged_out") %}<span class="row__sub row__sub--error">Paused by Instagram</span>
+      {% else %}<span class="row__sub row__sub--error">Failed</span>{% endif %}
+    </div>
+  </li>
+  {% else %}
+  <li class="row row--empty">{% if q %}No accounts match “{{ q }}”.{% else %}You haven’t unfollowed anyone through Recíproco yet.{% endif %}</li>
+  {% endfor %}
+{% else %}
+  {% for account in rows %}
+    {% include "_row.html" %}
+  {% else %}
+  <li class="row row--empty">{% if q %}No accounts match “{{ q }}”.{% else %}No accounts left to review.{% endif %}</li>
+  {% endfor %}
+{% endif %}
+{% if oob %}
+  {% include "_counts.html" %}
+{% endif %}

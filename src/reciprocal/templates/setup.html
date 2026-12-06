@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Recíproco — Setup{% endblock %}
+
+{% block main %}
+<main class="page page--setup">
+  <div class="intro">
+    <h1>See who doesn’t follow you back</h1>
+    <p class="lead">Review your Instagram follows. Your account data stays on your computer.</p>
+  </div>
+
+  <div class="setup-grid">
+    <section class="card setup-card" aria-labelledby="connect-title">
+      <div class="step">
+        <span class="step__num{% if connected_as %} step__num--done{% endif %}" aria-hidden="true">{{ "✓" if connected_as else "1" }}</span>
+        <h2 id="connect-title">Connect Instagram</h2>
+      </div>
+      <p>Sign in on Instagram in a separate browser window. Your session stays on this computer for next time.</p>
+      {% with waiting=False %}{% include "_connect.html" %}{% endwith %}
+    </section>
+
+    <section class="card setup-card" aria-labelledby="upload-title">
+      <div class="step">
+        <span class="step__num" aria-hidden="true">2</span>
+        <h2 id="upload-title">Import your Instagram data</h2>
+      </div>
+      <ol class="steps">
+        <li>In Instagram, go to <strong>Accounts Center → Your information and permissions → Export your information</strong>.</li>
+        <li>Select <strong>Followers and following</strong>, choose <strong>JSON</strong>, and set the date range to <strong>All time</strong>.</li>
+        <li>Download the export when it’s ready and upload it below.</li>
+      </ol>
+      <form action="/import" method="post" enctype="multipart/form-data"
+            hx-post="/import" hx-encoding="multipart/form-data" hx-trigger="change"
+            hx-target="#import-status" hx-disabled-elt="find input">
+        <label class="dropzone">
+          <span class="dropzone__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="m7 8 5-5 5 5"></path><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"></path></svg></span>
+          <span class="dropzone__title">Drop your ZIP here or <span class="dropzone__link">browse files</span></span>
+          <span class="dropzone__hint">You can also upload following.json and all followers JSON files together.</span>
+          <input type="file" name="files" accept=".zip,.json" multiple required>
+        </label>
+        <noscript><button type="submit" class="btn btn--secondary" style="margin-top: 12px">Upload</button></noscript>
+      </form>
+      <div id="import-status" role="status" aria-live="polite">
+        {% if error %}{% include "_import_error.html" %}{% endif %}
+      </div>
+      <div class="separator"><span>Or use your Instagram session</span></div>
+      <div class="scan-start">
+        {% if scanning %}
+          {% include "_scan.html" %}
+        {% else %}
+          <div id="scan-panel">
+            <button type="button" class="btn btn--secondary" hx-post="/scan" hx-target="#scan-panel" hx-swap="outerHTML">Scan Instagram</button>
+            <span class="dropzone__hint">Scanning can take a few minutes for larger accounts.</span>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  {% include "_cta.html" %}
+</main>
+<script>
+  // Highlight the dropzone while a file is dragged over it.
+  document.addEventListener("DOMContentLoaded", () => {
+    const zone = document.querySelector(".dropzone");
+    ["dragenter", "dragover"].forEach((e) => zone.addEventListener(e, () => zone.classList.add("is-dragging")));
+    ["dragleave", "drop"].forEach((e) => zone.addEventListener(e, () => zone.classList.remove("is-dragging")));
+  });
+</script>
+{% endblock %}

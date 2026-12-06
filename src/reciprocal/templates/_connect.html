@@ -1,0 +1,10 @@
+{#- Instagram connection status. Polls while the user logs in by hand. -#}
+<div id="connect" aria-live="polite"{% if waiting %} hx-get="/connect" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if connected_as %}
+    <span class="connected"><span class="dot" aria-hidden="true"></span>Connected as @{{ connected_as }}</span>
+  {% elif waiting %}
+    <span class="muted">Complete sign-in in the Instagram window.</span>
+  {% else %}
+    <button type="button" class="btn btn--primary" hx-post="/connect" hx-target="#connect" hx-swap="outerHTML">Connect Instagram</button>
+  {% endif %}
+</div>

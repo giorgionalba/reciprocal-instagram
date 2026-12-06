@@ -14,11 +14,18 @@ uv run app
 
 Open <http://localhost:8000>.
 
-1. Upload your Instagram **Followers and following** export in **JSON** format for **All time**, or choose **Scan Instagram**. To scan or unfollow, select **Connect Instagram** and sign in directly in the Chromium window.
+1. Upload your [Instagram JSON export](#download-your-instagram-json-export) or choose **Scan Instagram**. To scan or unfollow, select **Connect Instagram** and sign in directly in the Chromium window.
 2. Select **Review accounts**. Use **Keep** to set an account aside or **Unfollow** to add it to the queue.
 3. Use **Cancel** to remove a waiting account from the queue. **Queue all** pauses the queue so you can review it before selecting **Resume**.
 
 Your Instagram session and account data stay on your computer. Automated actions can trigger Instagram restrictions. [Instagram Terms of Use](https://help.instagram.com/581066165581870)
+
+## Download your Instagram JSON export
+
+1. In the Instagram app, open your profile, tap **☰**, then go to **Accounts Center → Your information and permissions → Export your information**. [Open Accounts Center](https://accountscenter.instagram.com/info_and_permissions/dyi/)
+2. Select **Create export**, choose your Instagram profile, and select **Export to device**.
+3. Under **Customize information**, clear the other categories and select only **Followers and following**. Set **Date range** to **All time** and **Format** to **JSON**, then select **Start export**.
+4. When Instagram notifies you that the export is ready, download the ZIP and upload it to Recíproco. If you already extracted it, upload `following.json` and every followers file (`followers_1.json`, `followers_2.json`, and so on) together.
 
 ## Project docs
 

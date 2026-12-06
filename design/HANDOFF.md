@@ -1,79 +1,79 @@
-# Handoff de diseño — Recíproco
+# Recíproco design handoff
 
-Para el agente que implemente la UI. Spec funcional: `docs/plans/2026-12-04-unfollow-tool-design.md`.
+The [feature specification](../docs/plans/2026-12-04-unfollow-tool-design.md)
+defines the app's behavior.
 
-## Archivos
-- `Main.dc.html`: pantalla principal (lista de quién no te sigue).
-- `Conectar.dc.html`: primer uso (conectar Instagram + subir export).
+- [Main.dc.html](Main.dc.html) shows the account list.
+- [Setup.dc.html](Setup.dc.html) shows the initial connection and import flow.
 
-Son archivos de **referencia visual**, no código para copiar. Usan un formato propio de Claude Design
-(`<x-dc>`, `<sc-for>`, `<sc-if>`, `{{ holes }}`, `class Component extends DCLogic`).
-Traducí la estructura y los estilos inline al stack del proyecto. No copies ese runtime.
+The files use Claude Design markup such as `<x-dc>`, `<sc-for>`, `<sc-if>`,
+and `DCLogic`. Use them as visual references and implement the UI with
+Jinja templates and HTMX.
 
-## Tokens
+## Design tokens
 
-| Token | Valor | Uso |
+| Token | Value | Use |
 |---|---|---|
-| `bg` | `#FAFAFA` | fondo de página |
-| `surface` | `#FFFFFF` | tarjetas, header, lista |
-| `border` | `#DBDBDB` | bordes de tarjetas y header |
-| `divider` | `#EFEFEF` | separadores entre filas, botón secundario, track de la barra |
-| `text` | `#262626` | texto principal |
-| `text-muted` | `#737373` | texto secundario (4.7:1 sobre blanco) |
-| `text-body` | `#525252` | párrafos en tarjetas |
-| `primary` | `#0068D6` (hover `#004FA3`) | botón "Dejar de seguir", links. Más oscuro que el azul de IG para pasar 4.5:1 con texto blanco |
-| `success` | `#1A7A35` / dot `#1A8A3A` / fondo `#EEF7F0` | "Hecho", conectado |
-| `error` | `#B3261E` | texto de error en fila |
-| `queued-text` | `#A3195B` | "En cola", "Dejando de seguir…" |
-| `warning` | fondo `#FFF4E5`, borde `#F5C98B`, texto `#5C3300`, icono `#8A4B00` | aviso de bloqueo |
-| `ring-gradient` | `conic-gradient(from 210deg, #FEDA75, #FA7E1E, #D62976, #962FBF, #4F5BD5, #FEDA75)` | logo y anillo de avatar en cola |
-| `bar-gradient` | `linear-gradient(90deg, #FA7E1E, #D62976, #962FBF)` | barra de progreso diario |
+| `bg` | `#FAFAFA` | Page background |
+| `surface` | `#FFFFFF` | Cards, header, and list |
+| `border` | `#DBDBDB` | Card and header borders |
+| `divider` | `#EFEFEF` | Row separators, secondary buttons, and progress tracks |
+| `text` | `#262626` | Primary text |
+| `text-muted` | `#737373` | Secondary text, with a 4.7:1 contrast ratio on white |
+| `text-body` | `#525252` | Card paragraphs |
+| `primary` | `#0068D6` (hover `#004FA3`) | **Unfollow** and links, with sufficient contrast against white text |
+| `success` | `#1A7A35` (dot `#1A8A3A`, background `#EEF7F0`) | Completed actions and connected status |
+| `error` | `#B3261E` | Row errors |
+| `queued-text` | `#A3195B` | Queued and processing states |
+| `warning` | Background `#FFF4E5`, border `#F5C98B`, text `#5C3300`, icon `#8A4B00` | Restriction alert |
+| `ring-gradient` | `conic-gradient(from 210deg, #FEDA75, #FA7E1E, #D62976, #962FBF, #4F5BD5, #FEDA75)` | Logo and active avatar rings |
+| `bar-gradient` | `linear-gradient(90deg, #FA7E1E, #D62976, #962FBF)` | Progress bars |
 
-**Tipografía:** Figtree (Google Fonts), pesos 400/500/600/700/800.
-- H1: 40px / 800 / line-height 1.08 / letter-spacing -0.03em
-- H2: 20px / 700
-- Body: 15–16px / line-height 1.5
-- Meta: 13–14px
+**Typography.** Figtree at weights 400, 500, 600, 700, and 800. Use 40 px and
+weight 800 for the main heading, 20 px and weight 700 for section headings,
+15–16 px for body text, and 13–14 px for metadata. Use 1.08 line height and
+`-0.03em` letter spacing for the main heading.
 
-**Radios:** tarjetas 14px · botones 8px (CTA grande 10px) · inputs 8px · avatares 50%.
-**Espaciado:** contenedor `max-width: 1040px`, padding lateral 24px, gap entre bloques 24px, padding de tarjeta 28px.
-**Touch targets:** todos los botones tienen `min-height: 40px` (CTA 48px).
+**Radii.** 14 px for cards, 8 px for buttons and inputs, 10 px for the primary
+setup action, and 50% for avatars.
 
-## Regla de diseño principal
-El degradé de Instagram aparece **solo** en tres lugares: el logo, el anillo de los avatares
-en cola o procesando, y la barra de progreso del día. Que no se use como decoración en otros lados.
+**Spacing.** Use a container up to 1,040 px wide, 24 px side padding, 24 px gaps
+between sections, and 28 px card padding at desktop widths.
 
-## Pantalla: Lista (`Main.dc.html`)
-1. **Header:** logo (anillo con degradé + "Recíproco"), "Conectado como @usuario" con dot verde, origen y fecha de los datos ("Datos del 2 dic 2026" o "Escaneado el 4 dic, 14:30") y dos acciones de texto: "Subir export" y "Escanear desde Instagram".
-2. **Aviso de bloqueo** (solo si el worker se frenó): banner naranja con `role="alert"`.
-   **Escaneo en curso** (nuevo, no está dibujado en el `.dc.html`): mismo lugar que el aviso, en tarjeta blanca con borde `border`. Texto "Leyendo seguidos: 420 de 1.204", barra de progreso con `bar-gradient`, botón "Cancelar escaneo" (outline). Usa `aria-live="polite"` y mientras dura muestra "Cola en pausa mientras escaneamos".
-3. **Resumen:** H1 "{N} cuentas no te siguen de vuelta", subtítulo con el total de seguidos.
-   A la derecha: "Hoy X dejadas de seguir" (con límite diario configurado: "Hoy X de N por día" y barra con degradé), "{n} en cola · la próxima en {s} s" y botón Pausar/Reanudar.
-   Al llegar al límite, esa línea pasa a "Límite de hoy alcanzado. Seguimos mañana con {n} en cola".
-   Tocar "Dejar de seguir" cambia la fila a "En cola" **al instante** (respuesta optimista de HTMX), sin esperar al worker.
-4. **Pestañas:** No te siguen · La sigo igual ({n}) · Historial. La activa tiene subrayado negro de 2px. Buscador a la derecha.
-5. **Lista:** fila = avatar 48px + username (link al perfil) + subtítulo + acciones.
+**Touch targets.** Controls are at least 40 px high and the primary setup action
+is 48 px high.
 
-| Estado | Anillo | Subtítulo | Acciones |
+Reserve the Instagram gradient for the logo, the rings around queued or
+processing avatars, and progress bars.
+
+## Account list
+
+1. **Header.** Show the Recíproco wordmark and ring, the connected username with a green dot, the data source and date, **Upload export**, and **Scan Instagram**.
+2. **Alerts and scans.** Show an orange banner with `role="alert"` when the worker stops due to a restriction. For an active scan, use a bordered card with live progress, **Cancel scan**, and text indicating that the queue pauses during the scan. Announce scan updates with `aria-live="polite"`.
+3. **Summary.** Show how many accounts do not follow back and the total number followed. The daily panel shows unfollows completed today, queued accounts, and **Pause** or **Resume**. Show a progress bar when a daily limit is configured. If the limit is reached, explain that queued accounts will continue the next day. Selecting **Unfollow** updates the row to **Queued** immediately.
+4. **Tabs and finder.** Use **Not following back**, **Kept** with a count, and **History**. Show a dark underline under the active tab. Place search and sorting controls alongside the tabs when space allows.
+5. **Rows.** Use a 48 px avatar, a username linked to the profile, a subtitle, and the relevant actions.
+6. **Footer.** Explain that account data stays on the computer and the worker handles one account at a time.
+
+| State | Avatar ring | Subtitle | Actions |
 |---|---|---|---|
-| pendiente | gris `#DBDBDB` | "La seguís desde {mes año}" (muted) | "La sigo igual" (secundario) + "Dejar de seguir" (primario) |
-| en cola | degradé, quieto | "En cola" (`queued-text`) | "Cancelar" (outline) |
-| procesando | degradé **girando** (1.4s; sin animación con `prefers-reduced-motion`) | "Dejando de seguir…" | — |
-| hecho | gris, avatar y nombre al 45% de opacidad | "Ya no la seguís" | "✓ Hecho" en verde |
-| error | gris | "No se pudo: {motivo}" (`error`) | "Quitar de la lista" |
+| Pending | Gray | “Following since {month year}” when a date is available | **Keep**, **Unfollow** |
+| Queued | Static gradient | “Queued” | **Cancel** |
+| Processing | Gradient rotates every 1.4 seconds, with animation disabled for reduced motion | “Unfollowing…” | None |
+| Done | Gray with a muted avatar | “Unfollowed” | Green check and **Done** |
+| Error | Gray | English error message | **Remove from list** |
 
-6. **Pie:** nota sobre privacidad y por qué va despacio.
+## Setup
 
-## Pantalla: Primer uso (`Conectar.dc.html`)
-- H1 "Descubrí quién no te sigue de vuelta" + subtítulo de privacidad.
-- Dos tarjetas en grid (`auto-fit, minmax(320px, 1fr)`):
-  1. **Conectá tu Instagram:** al completarse, el número pasa a check verde y aparece "Conectado como @usuario · Cambiar cuenta".
-  2. **Subí tus datos de Instagram:** pasos para pedir el export (Centro de cuentas → Tu información y permisos → Descargar tu información → Seguidores y seguidos, JSON) + dropzone que acepta `.zip` o los `.json` sueltos.
-  Debajo de la dropzone (nuevo, no está dibujado en el `.dc.html`): separador "o, si no querés esperar el export" y botón secundario **"Escanear desde Instagram"**, con la línea "Más lento en cuentas grandes. Usa tu sesión, sin contraseña". Al tocarlo, la tarjeta muestra el mismo bloque de progreso que en la pantalla principal.
-- CTA "Ver quién no me sigue", deshabilitado hasta que haya datos (export subido o escaneo completo).
+- Use the heading “See who doesn’t follow you back” and a short privacy note.
+- Present two cards. Stack them at narrow widths.
+  1. **Connect Instagram.** Explain that sign-in takes place in an Instagram window. After connecting, show a green check and “Connected as @username.”
+  2. **Import your Instagram data.** Explain where to request a JSON export of **Followers and following**. Accept a ZIP or individual JSON files in the drop zone. Offer **Scan Instagram** below the upload area and show scan progress in the same card.
+- Disable **Review accounts** until an import or scan has produced data.
 
-## Accesibilidad
-- Botones y links reales, no divs con onClick.
-- Focus visible: outline 2px `#0068D6`, offset 2px.
-- Iconos decorativos con `aria-hidden`, label oculto en el buscador.
-- Responsive: todo hace wrap y la lista sigue usable a 390px de ancho.
+## Accessibility
+
+- Use native buttons and links.
+- Give focused controls a visible 2 px outline with a 2 px offset.
+- Mark decorative icons `aria-hidden` and give the search field an accessible label.
+- Let the toolbar and row actions wrap. Keep the list usable at 390 px wide.

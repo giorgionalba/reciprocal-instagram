@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Recíproco — lista</title>
+<title>Recíproco — Accounts</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -32,9 +32,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #0068D6;outline-offse
         <span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">Recíproco</span>
       </div>
       <div style="display: flex; align-items: center; gap: 18px; font-size: 14px; color: #737373; flex-wrap: wrap">
-        <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #1A8A3A; display: block"></span>Conectado como <strong style="color: #262626; font-weight: 600">@tu_usuario</strong></span>
-        <span>Datos del 2 dic 2026</span>
-        <button type="button" style="background: none; border: none; padding: 8px 0; color: #0068D6; font-weight: 600; font-size: 14px">Actualizar datos</button>
+        <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #1A8A3A; display: block"></span>Connected as <strong style="color: #262626; font-weight: 600">@example.account</strong></span>
+        <span>Export from Dec 2, 2026</span>
+        <button type="button" style="background: none; border: none; padding: 8px 0; color: #0068D6; font-weight: 600; font-size: 14px">Upload export</button>
       </div>
     </div>
   </header>
@@ -44,19 +44,19 @@ button:focus-visible,input:focus-visible{outline:2px solid #0068D6;outline-offse
       <div role="alert" style="display: flex; gap: 14px; align-items: flex-start; background: #FFF4E5; border: 1px solid #F5C98B; border-radius: 12px; padding: 16px 20px">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
         <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.45; color: #5C3300">
-          <strong style="font-size: 15px">Pausamos todo: Instagram mostró “Intentá más tarde”.</strong>
-          <span>Las 3 cuentas en cola siguen esperando. Dejá pasar al menos unas horas antes de reanudar.</span>
+          <strong style="font-size: 15px">Queue paused after Instagram asked you to try again later.</strong>
+          <span>Still queued: 3. Wait at least a few hours before resuming.</span>
         </div>
       </div>
     </sc-if>
 
     <section style="background: #FFFFFF; border: 1px solid #DBDBDB; border-radius: 14px; padding: 28px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; justify-content: space-between">
       <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-        <h1 style="margin: 0; font-size: 40px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em">{{ remaining }} cuentas no te siguen de vuelta</h1>
-        <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #737373; max-width: 52ch">De las 1.204 que seguís. Tocá “Dejar de seguir” y la app entra al perfil y lo hace por vos, de a una.</p>
+        <h1 style="margin: 0; font-size: 40px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em">{{ remaining }} accounts don’t follow you back</h1>
+        <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #737373; max-width: 52ch">You follow 1,204 accounts. Choose who to unfollow or keep following.</p>
       </div>
       <div style="flex: 0 1 320px; display: flex; flex-direction: column; gap: 10px">
-        <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">Hoy</span><span><strong>{{ doneToday }}</strong> <span style="color: #737373">de 50 por día</span></span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">Today</span><span><strong>{{ doneToday }}</strong> <span style="color: #737373">of 50 unfollowed</span></span></div>
         <div aria-hidden="true" style="height: 8px; border-radius: 4px; background: #EFEFEF; overflow: hidden">
           <div style="{{ barStyle }}"></div>
         </div>
@@ -69,15 +69,15 @@ button:focus-visible,input:focus-visible{outline:2px solid #0068D6;outline-offse
 
     <div style="display: flex; flex-direction: column; gap: 0">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid #DBDBDB">
-        <nav aria-label="Listas" style="display: flex; gap: 28px">
-          <a href="#" aria-current="page" style="padding: 14px 0; color: #262626; text-decoration: none; font-weight: 700; font-size: 15px; border-bottom: 2px solid #262626; margin-bottom: -1px">No te siguen</a>
-          <a href="#" style="padding: 14px 0; color: #737373; text-decoration: none; font-weight: 600; font-size: 15px">La sigo igual ({{ keptCount }})</a>
-          <a href="#" style="padding: 14px 0; color: #737373; text-decoration: none; font-weight: 600; font-size: 15px">Historial</a>
+        <nav aria-label="Account lists" style="display: flex; gap: 28px">
+          <a href="#" aria-current="page" style="padding: 14px 0; color: #262626; text-decoration: none; font-weight: 700; font-size: 15px; border-bottom: 2px solid #262626; margin-bottom: -1px">Not following back</a>
+          <a href="#" style="padding: 14px 0; color: #737373; text-decoration: none; font-weight: 600; font-size: 15px">Kept ({{ keptCount }})</a>
+          <a href="#" style="padding: 14px 0; color: #737373; text-decoration: none; font-weight: 600; font-size: 15px">History</a>
         </nav>
         <label style="display: flex; align-items: center; gap: 8px; background: #EFEFEF; border-radius: 8px; padding: 0 12px; min-height: 40px; flex: 0 1 280px; margin: 8px 0">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-          <span class="sr">Buscar usuario</span>
-          <input type="search" placeholder="Buscar usuario" style="border: none; background: transparent; outline: none; flex: 1; min-width: 0; font-size: 14px; color: #262626">
+          <span class="sr">Search usernames</span>
+          <input type="search" placeholder="Search usernames" style="border: none; background: transparent; outline: none; flex: 1; min-width: 0; font-size: 14px; color: #262626">
         </label>
       </div>
 
@@ -94,17 +94,17 @@ button:focus-visible,input:focus-visible{outline:2px solid #0068D6;outline-offse
             </div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
               <sc-if value="{{ item.isPending }}" hint-placeholder-val="{{ true }}">
-                <button type="button" onClick="{{ item.keep }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #EFEFEF; color: #262626; font-weight: 600; font-size: 14px">La sigo igual</button>
-                <button type="button" onClick="{{ item.unfollow }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #0068D6; color: #FFFFFF; font-weight: 600; font-size: 14px">Dejar de seguir</button>
+                <button type="button" onClick="{{ item.keep }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #EFEFEF; color: #262626; font-weight: 600; font-size: 14px">Keep</button>
+                <button type="button" onClick="{{ item.unfollow }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #0068D6; color: #FFFFFF; font-weight: 600; font-size: 14px">Unfollow</button>
               </sc-if>
               <sc-if value="{{ item.isQueued }}" hint-placeholder-val="{{ false }}">
-                <button type="button" onClick="{{ item.cancel }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #DBDBDB; background: #FFFFFF; color: #262626; font-weight: 600; font-size: 14px">Cancelar</button>
+                <button type="button" onClick="{{ item.cancel }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #DBDBDB; background: #FFFFFF; color: #262626; font-weight: 600; font-size: 14px">Cancel</button>
               </sc-if>
               <sc-if value="{{ item.isError }}" hint-placeholder-val="{{ false }}">
-                <button type="button" onClick="{{ item.keep }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #EFEFEF; color: #262626; font-weight: 600; font-size: 14px">Quitar de la lista</button>
+                <button type="button" onClick="{{ item.keep }}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #EFEFEF; color: #262626; font-weight: 600; font-size: 14px">Remove from list</button>
               </sc-if>
               <sc-if value="{{ item.isDone }}" hint-placeholder-val="{{ false }}">
-                <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #1A7A35"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Hecho</span>
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #1A7A35"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Done</span>
               </sc-if>
             </div>
           </li>
@@ -112,11 +112,11 @@ button:focus-visible,input:focus-visible{outline:2px solid #0068D6;outline-offse
       </ul>
     </div>
 
-    <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #737373; max-width: 72ch">Corre en tu compu y tu contraseña nunca pasa por acá. Vamos despacio a propósito, con una pausa de entre 30 y 90 segundos entre cuentas, porque Instagram limita a quien hace muchas acciones seguidas.</p>
+    <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #737373; max-width: 72ch">Your data stays on this computer. The queue processes one account at a time.</p>
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"aviso":{"editor":"enum","options":["ninguno","bloqueo"],"default":"ninguno"},"$preview":{"width":1280,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"alert":{"editor":"enum","options":["none","blocked"],"default":"none"},"$preview":{"width":1280,"height":1240}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -136,24 +136,24 @@ class Component extends DCLogic {
   }
   renderVals() {
     const base = [
-      { u: 'lucia.codes', since: 'mar 2023', bg: '#FDE2EC' },
-      { u: 'cafe.palermo', since: 'ago 2021', bg: '#FFE8D1' },
-      { u: 'nico.design', since: 'ene 2024', bg: '#E6E0FA' },
-      { u: 'martin_corre', since: 'nov 2022', bg: '#DDEBFF' },
-      { u: 'sofi.viajes', since: 'jun 2020', bg: '#FFF2C7' },
-      { u: 'pablo.dev', since: 'feb 2025', bg: '#DFF3E4' },
-      { u: 'tecnologia.hoy', since: 'may 2019', bg: '#FDE2EC' },
-      { u: 'cuenta.borrada22', since: 'oct 2018', bg: '#EFEFEF' },
-      { u: 'la.birra.club', since: 'sep 2023', bg: '#FFE8D1' }
+      { u: 'lucia.codes', since: 'Mar 2023', bg: '#FDE2EC' },
+      { u: 'cafe.palermo', since: 'Aug 2021', bg: '#FFE8D1' },
+      { u: 'nico.design', since: 'Jan 2024', bg: '#E6E0FA' },
+      { u: 'martin_corre', since: 'Nov 2022', bg: '#DDEBFF' },
+      { u: 'sofi.viajes', since: 'Jun 2020', bg: '#FFF2C7' },
+      { u: 'pablo.dev', since: 'Feb 2025', bg: '#DFF3E4' },
+      { u: 'tecnologia.hoy', since: 'May 2019', bg: '#FDE2EC' },
+      { u: 'cuenta.borrada22', since: 'Oct 2018', bg: '#EFEFEF' },
+      { u: 'la.birra.club', since: 'Sep 2023', bg: '#FFE8D1' }
     ];
     const st = this.state.status;
     const ring = 'position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 210deg, #FEDA75, #FA7E1E, #D62976, #962FBF, #4F5BD5, #FEDA75)';
     const subs = {
-      pending: (b) => 'La seguís desde ' + b.since,
-      queued: () => 'En cola',
-      processing: () => 'Dejando de seguir…',
-      done: () => 'Ya no la seguís',
-      error: () => 'No se pudo: el perfil ya no existe'
+      pending: (b) => 'Following since ' + b.since,
+      queued: () => 'Queued',
+      processing: () => 'Unfollowing…',
+      done: () => 'Unfollowed',
+      error: () => 'Profile unavailable.'
     };
     let removed = 0, done = 0, queued = 0, kept = 18;
     const rows = [];
@@ -181,7 +181,7 @@ class Component extends DCLogic {
       });
     });
     const doneToday = 11 + done;
-    const blocked = (this.props.aviso ?? 'ninguno') === 'bloqueo';
+    const blocked = (this.props.alert ?? 'none') === 'blocked';
     const paused = this.state.paused || blocked;
     return {
       rows,
@@ -189,8 +189,8 @@ class Component extends DCLogic {
       keptCount: kept,
       doneToday,
       barStyle: 'height: 100%; width: ' + Math.round(doneToday / 50 * 100) + '%; border-radius: 4px; background: linear-gradient(90deg, #FA7E1E, #D62976, #962FBF)',
-      queueLine: paused ? queued + ' en cola · en pausa' : queued + ' en cola · la próxima en 47 s',
-      pauseLabel: paused ? 'Reanudar' : 'Pausar',
+      queueLine: paused ? queued + ' queued · paused' : queued + ' queued · next in 47 s',
+      pauseLabel: paused ? 'Resume' : 'Pause',
       togglePause: () => this.setState({ paused: !this.state.paused }),
       showBlock: blocked
     };

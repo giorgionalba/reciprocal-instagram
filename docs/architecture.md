@@ -1,35 +1,27 @@
-# Arquitectura de Recíproco
+# Recíproco architecture
 
-Este documento explica cómo está armada la app, por qué se eligió cada pieza y contra qué
-alternativas se comparó. Está pensado para aprender: cada decisión dice qué problema resuelve,
-qué cuesta y cuándo dejaría de ser la mejor opción.
+Recíproco runs as a small monolith on your computer. One Python process serves the web
+interface, stores data, and manages the browser. This document describes the trade-offs
+behind those choices. For what the app does, see the [feature specification](plans/2026-12-04-unfollow-tool-design.md).
 
-> Para *qué* hace la app, mirá la spec: [`docs/plans/2026-12-04-unfollow-tool-design.md`](plans/2026-12-04-unfollow-tool-design.md).
-> Este documento es sobre el *cómo*.
-
----
-
-## 1. La foto completa
-
-Recíproco es un **monolito chico que corre en tu compu**: un solo proceso de Python que sirve la
-web, guarda los datos y maneja el navegador.
+## 1. System overview
 
 ```mermaid
 flowchart LR
-    U["Vos, en el navegador<br/>localhost:8000"]
-    subgraph P["Un solo proceso de Python (uv run app)"]
+    U["Your browser<br/>localhost:8000"]
+    subgraph P["One Python process (uv run app)"]
         direction TB
         W["FastAPI + Jinja + HTMX<br/>main.py"]
-        I["Importador<br/>importer.py"]
-        Q["Worker de la cola<br/>worker.py"]
-        S["Escáner<br/>scanner.py"]
-        A["Adaptador de Instagram<br/>instagram.py"]
+        I["Importer<br/>importer.py"]
+        Q["Queue worker<br/>worker.py"]
+        S["Scanner<br/>scanner.py"]
+        A["Instagram adapter<br/>instagram.py"]
     end
     DB[("SQLite<br/>reciprocal.db")]
-    B["Chromium visible<br/>perfil en browser-profile/"]
+    B["Visible Chromium window<br/>profile in browser-profile/"]
     IG(("instagram.com"))
 
-    U -- "HTML parcial (HTMX)" --> W
+    U -- "HTML fragments (HTMX)" --> W
     W --> I
     W --> Q
     W --> S
@@ -42,375 +34,284 @@ flowchart LR
     A --> B --> IG
 ```
 
-Cada módulo tiene un solo trabajo:
-
-| Módulo | Responsabilidad | Sabe de Instagram? |
+| Module | Responsibility | Instagram dependency |
 |---|---|---|
-| `main.py` | Rutas HTTP, plantillas, arranca y apaga el worker | No |
-| `importer.py` | Leer el export (zip o JSON) y calcular "no me siguen" | No |
-| `db.py` | Esquema SQLite y consultas de la lista | No |
-| `worker.py` | Cola, pausas, límite diario, frenos | Solo el *resultado* (`Status`) |
-| `scanner.py` | Orquestar un escaneo: progreso, cancelación, publicar | Solo a través de la sesión |
-| `instagram.py` | Playwright: login, unfollow, escaneo, **todos los selectores** | Sí, es el único |
+| `main.py` | HTTP routes, templates, and worker startup and shutdown | Uses the adapter |
+| `importer.py` | Reads ZIP or JSON exports and computes the accounts that do not follow you back | Export format |
+| `db.py` | SQLite schema and list queries | None |
+| `worker.py` | Queue, pacing, daily limits, and automatic pauses | Action results (`Status`) |
+| `scanner.py` | Scan orchestration, progress, cancellation, and publication | Browser session |
+| `instagram.py` | Playwright sign-in, unfollows, scans, and selectors | Owns all interaction with the Instagram website |
 
-Esa última columna es la idea más importante del diseño: **solo un archivo sabe cómo es la web
-de Instagram**. Volvemos a eso en la sección 7.
+## 2. Local and hosted deployment
 
----
+The app runs locally for one user. A hosted service was considered as an alternative.
 
-## 2. Local vs. nube
-
-**Elegido:** app local, un solo usuario, en tu compu.
-
-**Comparado con:** un servicio web en la nube (tipo las apps de "unfollowers" que ya existen).
-
-| | Local (elegido) | Nube |
+| | Local | Hosted |
 |---|---|---|
-| Contraseña | Nunca sale de tu compu: iniciás sesión vos en la ventana | El servicio necesita tu sesión o tu contraseña |
-| Riesgo de bloqueo | Las acciones salen de **tu** IP y **tu** navegador de siempre | Salen de IPs de datacenter, que Instagram mira con lupa |
-| Costo | Cero | Servidores, dominio, base de datos |
-| Disponibilidad | La app tiene que estar abierta para que la cola avance | Corre 24/7 |
-| Multiusuario | No | Sí |
+| Sign-in | You enter your credentials directly on Instagram in the local browser | The service would need access to your Instagram session |
+| Network | Browser activity originates from your computer | Activity would originate from the service infrastructure |
+| Cost | No hosting costs | Servers, domain name, and database |
+| Availability | The app must be running for the queue to advance | Can run continuously |
+| Accounts | One local user | Multiple users |
 
-**Por qué ganó local:** los dos anti-objetivos de la spec ("que Instagram bloquee la cuenta" y
-"que el programa pida tu contraseña") son mucho más fáciles de cumplir si todo pasa en tu
-máquina. Lo que perdés (que corra con la compu apagada) no importa: la cola espera a que la vuelvas a abrir.
+Local operation keeps the browser session on your computer. A stopped queue remains
+in SQLite and is available the next time you open the app. A hosted multi-user product
+would need its own authentication, isolation between accounts, shared queues, and a
+review of Instagram's terms.
 
-**Cuándo cambiaría:** si fuera un producto para muchos usuarios. Ahí aparecen login propio,
-aislamiento entre cuentas, colas compartidas y un problema legal serio con los términos de
-Instagram.
+## 3. Process model
 
----
-
-## 3. Monolito vs. servicios separados
-
-**Elegido:** un solo proceso. FastAPI sirve la web y, **en el mismo event loop**, corre el
-worker como una tarea de `asyncio` (`main.py`, función `lifespan`).
-
-**Comparado con:** la arquitectura "de libro" para trabajos en segundo plano: web + broker
-(Redis/RabbitMQ) + workers separados (Celery, RQ, Dramatiq).
+FastAPI serves the UI and starts the worker as an `asyncio` task on the same event loop
+in the `lifespan` function in `main.py`. A common alternative for background work is a
+web process, a broker such as Redis or RabbitMQ, and separate workers such as Celery,
+RQ, or Dramatiq.
 
 ```mermaid
 flowchart LR
-    subgraph Elegido
+    subgraph Local["One process"]
         direction LR
-        F1["FastAPI"] --- T1["tarea asyncio:<br/>worker.run()"]
+        F1["FastAPI"] --- T1["asyncio task<br/>worker.run()"]
         T1 --- D1[("SQLite")]
     end
-    subgraph Alternativa["Alternativa clásica"]
+    subgraph Separate["Separate web and worker processes"]
         direction LR
         F2["FastAPI"] --> R[("Redis")]
-        R --> C["Celery worker<br/>(otro proceso)"]
+        R --> C["Celery worker<br/>separate process"]
         C --> D2[("PostgreSQL")]
         F2 --> D2
     end
 ```
 
-| | Un proceso (elegido) | Web + broker + workers |
+| | One process | Web, broker, and workers |
 |---|---|---|
-| Cosas para instalar | Python | Python + Redis + procesos supervisados |
-| Arranque | `uv run app` | Docker Compose o varios terminales |
-| Escala horizontal | No | Sí, sumás workers |
-| Compartir el navegador | Trivial: es el mismo objeto en memoria | Difícil: un navegador no se puede mandar por la red |
+| Setup | Python | Python, a broker, and supervised processes |
+| Startup | `uv run app` | Docker Compose or multiple terminals |
+| Horizontal scaling | One worker | Additional workers |
+| Browser sharing | Shared object in memory | Requires coordination across processes |
 
-**Por qué ganó:** el cuello de botella **no es la CPU sino Instagram**: procesamos *una* cuenta
-por vez, con una pausa entre cuentas, *a propósito*. Más workers no ayudarían; al contrario,
-romperían el ritmo seguro. Y el worker y el escáner necesitan **el mismo navegador** con tu sesión: en un solo
-proceso eso es pasarles el mismo objeto `InstagramSession`.
+The queue processes one Instagram account at a time, so parallel CPU capacity is
+unlikely to help. The worker and scanner share one `InstagramSession` and one
+browser profile. Routes that access the shared worker connection are asynchronous.
+Synchronous routes use their own SQLite connection.
 
-**El costo que pagamos:** las rutas que tocan el worker son `async def`, porque comparten una
-conexión de SQLite que vive en el event loop. Las rutas que solo leen la lista son `def` comunes
-con su propia conexión. Es una regla para recordar, no un problema.
+## 4. Frontend
 
----
-
-## 4. Frontend: HTMX vs. una SPA
-
-**Elegido:** HTML renderizado en el servidor con Jinja, y **HTMX** para las partes dinámicas.
-
-**Comparado con:** una SPA en React (o Vue/Svelte) que consume una API JSON.
-
-Con HTMX, un botón dice qué pedir y dónde poner la respuesta, y el servidor devuelve **HTML**,
-no JSON:
+Jinja renders HTML on the server, and HTMX handles dynamic updates. A single-page
+application in React, Vue, or Svelte would typically consume a JSON API and maintain
+a second copy of the state in the browser.
 
 ```html
-<button hx-post="/accounts/lucia.codes/unfollow"
-        hx-target="#row-lucia.codes" hx-swap="outerHTML">Dejar de seguir</button>
+<button hx-post="/accounts/example.account/unfollow"
+        hx-target="#row-example-account" hx-swap="outerHTML">Unfollow</button>
 ```
 
-El servidor responde con la fila nueva ya dibujada ("En cola") y HTMX la reemplaza. No hay
-estado en el navegador que sincronizar.
+The server renders the updated row with the **Queued** status and HTMX replaces it.
 
-| | HTMX (elegido) | SPA en React |
+| | HTMX | React SPA |
 |---|---|---|
-| Lenguajes | Python + HTML | Python + TypeScript |
-| Build | Ninguno (htmx es un archivo en `static/`) | Bundler, `node_modules`, etc. |
-| Dónde vive el estado | En el servidor (SQLite) | Duplicado: servidor + cliente |
-| Interacciones muy ricas (drag & drop, editores) | Se complica | Natural |
+| Languages | Python and HTML | Python and TypeScript |
+| Build | HTMX is a vendored file in `static/` | Bundler and front-end dependencies |
+| State | Server-side in SQLite | Server state mirrored in the browser |
+| Rich interactions | More custom work for rich editors and drag-and-drop | Front-end tooling is designed for such interactions |
 
-**Por qué ganó:** la UI es una lista con botones y unos contadores. El estado real (quién está
-en cola, cuántos van hoy) **vive en el servidor de todas formas**, porque lo maneja el worker.
-Una SPA tendría que copiar ese estado y mantenerlo sincronizado; con HTMX el servidor es la
-única fuente de verdad.
+The queue worker already owns account status and daily counters on the server.
+Rendering those values directly keeps the UI in sync with SQLite.
 
-### Cómo se ve "en vivo" sin WebSockets
+### Live updates
 
-El panel del día hace **polling** cada 2 segundos (`hx-trigger="every 2s"` en `_day.html`). La
-respuesta de `/live` trae el panel y, además, fragmentos **out-of-band** (`hx-swap-oob`) que
-HTMX ubica por `id` en otras partes de la página: el aviso de freno, el título con el contador
-y las filas que cambiaron desde el pedido anterior (`?since=`), además de la que se está
-procesando. Reenviar toda la cola en cada pedido congelaba la página con cientos de cuentas
-encoladas.
+The daily panel polls every two seconds through `hx-trigger="every 2s"` in
+`_day.html`. The `/live` response updates the panel and uses out-of-band swaps
+(`hx-swap-oob`) to update the alert, headline count, and account rows by ID. It
+sends rows changed since the previous request (`?since=`) and the row being
+processed. Resending hundreds of queued rows on every poll slowed down the page.
 
-**Comparado con WebSockets o Server-Sent Events:** son más eficientes y "empujan" los cambios,
-pero suman una conexión persistente, reconexiones y más código. Para una persona mirando una
-lista que cambia cada pocos segundos, un pedido chiquito cada 2 segundos a `localhost` es
-gratis. Si hubiera miles de usuarios, cambiaríamos a SSE.
+WebSockets and Server-Sent Events support server-initiated updates but require a
+persistent connection, reconnect handling, and more code. A small request to
+`localhost` every two seconds serves the single-user interface. SSE would be an
+option if the app had many simultaneous clients.
 
----
+## 5. Storage
 
-## 5. Base de datos: SQLite vs. PostgreSQL
+SQLite stores the app's data in `reciprocal.db` with write-ahead logging (WAL).
+PostgreSQL was the primary alternative.
 
-**Elegido:** SQLite, un archivo (`reciprocal.db`), con `journal_mode = WAL`.
-
-**Comparado con:** PostgreSQL (lo comparamos en la spec, sección 3).
-
-| | SQLite (elegido) | PostgreSQL |
+| | SQLite | PostgreSQL |
 |---|---|---|
-| Instalación | Viene con Python | Servidor aparte o Docker |
-| Backup | Copiar un archivo | `pg_dump` |
-| Escrituras concurrentes | Una a la vez (alcanza de sobra acá) | Muchas |
-| Varios usuarios / varias máquinas | No | Sí |
+| Installation | Included with Python | Separate server or Docker container |
+| Backup | SQLite backup API or a file copy after closing the app | `pg_dump` |
+| Concurrent writes | One writer at a time | Multiple writers |
+| Multiple users or hosts | Intended for one local app | Supports shared server access |
 
-**Por qué ganó:** hay **un** usuario, unos miles de filas como mucho y una escritura cada
-pocos segundos. SQLite está hecho exactamente para esto. El modo **WAL** deja que la web lea
-mientras el worker escribe sin bloquearse.
+For one user, a few thousand rows, and infrequent writes, SQLite is sufficient.
+WAL allows the web routes to read while the worker writes.
 
-**Detalle de diseño que vale la pena mirar:** las fechas se guardan como texto ISO en **hora
-local**, no en UTC. Suena raro, pero el límite diario (si lo configurás) cuenta por *tu*
-día, y comparar `created_at >= '2026-12-04'` contra tu medianoche es directo. En un sistema con usuarios en
-varias zonas horarias, esto sería un error; acá es lo correcto.
+The database stores timestamps as local ISO text. The optional daily limit follows
+the user's local day, so a query can compare `created_at` with local midnight.
+Users in multiple time zones would need a different approach.
 
----
+## 6. Persistent queue
 
-## 6. La cola: persistente en SQLite
+The `queue` table stores each job's position. The worker is an `asyncio` loop that
+takes the first waiting row. An in-memory `asyncio.Queue` would lose jobs on restart.
+A broker such as Redis or RabbitMQ is another way to persist jobs, at the cost of
+another running service.
 
-**Elegido:** la cola es la tabla `queue` (con una columna `position`) y el worker es un loop
-de `asyncio` que toma la primera fila.
+This is a database-backed job queue, similar to Solid Queue for Rails or the
+database backend of Django Q. For small workloads, the existing database can
+persist jobs alongside the rest of the app's state.
 
-**Comparado con:**
-
-1. **Una cola en memoria** (`asyncio.Queue`): más simple, pero si cerrás la app perdés todo lo
-   que encolaste. La spec pide que "si cerrás la app, al abrirla sigue donde quedó".
-2. **Un broker (Redis, RabbitMQ):** persistente y potente, pero es otro servicio para instalar,
-   y ya tenemos una base de datos que persiste.
-
-Este patrón se llama **cola respaldada por base de datos** (*database-backed job queue*). Es
-lo que usan herramientas serias como Solid Queue (Rails) o `django-q` con ORM: para volúmenes
-chicos, la base que ya tenés es la mejor cola.
-
-### Ciclo de vida de una cuenta
+### Account lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> pending: aparece en el export o el escaneo
-    pending --> queued: Dejar de seguir (responde al instante)
-    queued --> pending: Cancelar
-    queued --> processing: el worker la toma
-    processing --> done: Instagram confirmó "Seguir"
-    processing --> not_following: ya decía "Seguir"
-    processing --> not_found: el perfil no existe
-    processing --> error: algo falló
-    processing --> queued: freno (bloqueo, challenge, sesión cerrada)
+    [*] --> pending: Present in an export or scan
+    pending --> queued: Select Unfollow
+    queued --> pending: Select Cancel
+    queued --> processing: Worker picks up the account
+    processing --> done: Instagram confirms Follow
+    processing --> not_following: Instagram already shows Follow
+    processing --> not_found: Profile is unavailable
+    processing --> error: Action failed
+    processing --> queued: Block, verification, or expired session
 ```
 
-Fijate en la última flecha: si Instagram frena, la cuenta **vuelve a la cola, primera en la
-fila**, en vez de marcarse como error. No se pierde y no se saltea.
+When Instagram interrupts an action, the worker returns the account to the front
+of the queue and pauses. The account remains available when you resume.
 
-### Cómo se recupera de un corte
+### Recovery after an interruption
 
-Si la app se cierra *mientras* procesa una cuenta, esa cuenta queda `processing` en la base.
-Al arrancar, `Worker._restore()` la devuelve a `queued` y además:
+If the app closes mid-action, the account remains `processing` in SQLite. On startup,
+`Worker._restore()` returns it to `queued`. The worker also restores any configured
+delay before the next unfollow and restores an automatic pause after a block.
+Restarting the app does not bypass those safeguards.
 
-- recalcula cuándo puede hacer el próximo unfollow (la pausa entre cuentas **sobrevive al
-  reinicio**, así que reiniciar no sirve para saltearla);
-- si lo último que pasó fue un freno, **arranca pausado**. Reabrir la app nunca vuelve sola a
-  Instagram después de un bloqueo.
+### Request and execution
 
-Esto es **diseñar para fallar seguro** (*fail-safe*): ante la duda, el sistema elige la opción
-que no puede hacer daño.
+Selecting **Unfollow** inserts a queue entry and wakes the worker with
+`Worker.wake()`. The HTTP response can return the queued row immediately. In the
+background, the worker opens the profile, performs the action, and checks the
+result.
 
-### Respuesta instantánea + trabajo lento
+## 7. Instagram integration
 
-Tocar "Dejar de seguir" solo inserta una fila y despierta al worker (`Worker.wake()`), y
-responde en milisegundos. El trabajo lento (abrir el perfil, tocar botones, esperar) lo hace el
-worker por detrás. Es el patrón clásico **request/response desacoplado de la ejecución**: la
-UI nunca espera a Instagram.
+Playwright controls a visible Chromium window. The browser saves its profile in
+`browser-profile/`, and you sign in manually.
 
----
-
-## 7. Instagram: por qué un navegador real
-
-**Elegido:** Playwright controlando un **Chromium visible** con un **perfil persistente**
-(`browser-profile/`). Iniciás sesión vos, a mano, una vez.
-
-**Comparado con:**
-
-| Opción | Problema |
+| Approach | Trade-off |
 |---|---|
-| **API oficial de Instagram (Graph API)** | No permite dejar de seguir ni listar seguidos de una cuenta personal. Directamente no sirve. |
-| **APIs no oficiales** (`instagrapi` y similares) | Necesitan tu **contraseña**, imitan la app del celular y son la forma más rápida de que te bloqueen. Rompe dos anti-objetivos a la vez. |
-| **Pedidos HTTP directos** (copiar cookies y llamar endpoints internos) | Frágil, fácil de detectar, y hay que reimplementar firmas y tokens que cambian seguido. |
-| **Navegador headless** (invisible) | Más fácil de detectar como bot, y no ves qué pasa. |
-| **Navegador visible con tu sesión (elegido)** | Más lento, pero hace exactamente lo que harías vos, desde tu compu. |
+| Instagram Graph API | Does not support this app's unfollow or personal following-list operations |
+| Unofficial API clients | May need credentials and depend on unsupported app interfaces |
+| Direct HTTP requests | Depend on browser cookies and internal endpoints that can change |
+| Headless browser | Removes the visible browser used for manual sign-in and troubleshooting |
+| Visible browser with a persistent profile | Retains your local browser session and lets you see what is happening |
 
-**Por qué ganó:** es la única opción que cumple a la vez "sin contraseña" y "bajo riesgo de
-bloqueo". La lentitud no es un costo: igual vamos despacio a propósito.
+### Reading lists during a scan
 
-### Lectura del escaneo: escuchar en vez de raspar
+`instagram.py` listens for structured responses from the page with
+`page.on("response")` while scrolling the lists. The page makes the requests.
+The scanner uses the DOM as a fallback when structured responses are unavailable.
 
-Para leer tus listas, `instagram.py` **escucha las respuestas JSON que la propia página ya
-pide** mientras scrollea (`page.on("response")`), y lee el HTML solo como respaldo. No llama a
-ningún endpoint por su cuenta: solo mira lo que la página ya recibió. Los datos llegan
-completos y estructurados, y se rompe menos que leer el HTML, que cambia seguido.
+### Adapter and selectors
 
-### El patrón: adaptador (y por qué todos los selectores viven en un archivo)
-
-`instagram.py` es un **adaptador** (en arquitectura hexagonal, un *adapter* detrás de un
-*port*). El resto de la app no sabe qué es un botón ni un selector: le pide
-`unfollow("lucia.codes")` y recibe un `Result` con un `Status` (`done`, `blocked`,
-`logged_out`, …).
+`instagram.py` acts as an adapter between the app and Instagram. The worker calls
+`unfollow("example.account")` and gets a `Result` with a `Status`, such as `done`,
+`blocked`, or `logged_out`. All English and Spanish Instagram selectors are defined
+in `instagram.py`.
 
 ```mermaid
 flowchart LR
     W["worker.py"] -- "unfollow(username)" --> P{{"InstagramClient<br/>(Protocol)"}}
-    P -. implementa .-> R["InstagramSession<br/>(Playwright real)"]
-    P -. implementa .-> F["FakeInstagram<br/>(tests)"]
+    P -. implemented by .-> R["InstagramSession<br/>(Playwright)"]
+    P -. implemented by .-> F["FakeInstagram<br/>(tests)"]
 ```
 
-En `worker.py`, `InstagramClient` es un `Protocol`: cualquier objeto con un método
-`unfollow()` que devuelva un `Result` sirve. Esto da dos beneficios enormes:
+`InstagramClient` in `worker.py` is a Python `Protocol`. Any object with a compatible
+`unfollow()` method can serve as the client. Tests supply a fake client that returns
+outcomes such as `BLOCKED` or `ERROR` to exercise the queue, limits, and pauses.
 
-1. **Cuando Instagram cambia su web** (pasa seguido), se toca **un solo archivo**. Todos los
-   selectores y textos en español e inglés están al principio de `instagram.py`.
-2. **Los tests no tocan Instagram nunca.** Le pasamos al worker un `FakeInstagram` que devuelve
-   lo que queramos (`BLOCKED`, `ERROR`…) y probamos la cola, los límites y los frenos en
-   milisegundos.
+## 8. Automatic pauses
 
----
+A circuit breaker suspends requests when an external service starts failing.
+The worker uses that pattern for Instagram actions.
 
-## 8. Los frenos: un *circuit breaker*
-
-En sistemas distribuidos, un **circuit breaker** es un interruptor que, cuando un servicio
-externo empieza a fallar, **corta los pedidos** en vez de seguir insistiendo. Los frenos del
-worker son exactamente eso, con Instagram como servicio externo:
-
-| Disparador | Qué hace |
+| Trigger | Response |
 |---|---|
-| "Intentá más tarde" / "Action blocked" | Pausa todo hasta que toques Reanudar |
-| Challenge o verificación | Pausa todo |
-| Aparece el login (sesión cerrada) | Pausa todo |
-| 3 errores seguidos | Pausa todo |
-| Límite diario (si está configurado) | Espera sola hasta la medianoche |
+| Instagram asks you to try again later or blocks an action | Pause until you select **Resume** |
+| Verification challenge | Pause |
+| Login screen indicates the session ended | Pause |
+| Three consecutive errors | Pause |
+| Configured daily limit is reached | Wait until local midnight |
 
-Hay una diferencia con el circuit breaker de libro: el clásico se **reabre solo** después de un
-tiempo ("half-open"). Acá **no**: lo reanudás vos. Ante un bloqueo de Instagram, reintentar
-automáticamente es justo lo que empeora las cosas. La única excepción es el límite diario,
-que no es una falla sino una cuota.
+The queue requires a manual resume after an Instagram restriction. The configured
+daily limit represents a quota and resets automatically. The scanner shares the
+browser and the safeguards. When a scan detects a block, it calls
+`Worker.brake()` to pause the queue.
 
-El escáner comparte el mismo navegador, así que también comparte los frenos: si un escaneo se
-encuentra con un bloqueo, llama a `Worker.brake()` y la cola también se pausa.
+## 9. Sources for the account list
 
----
+- **Official export** (`importer.py`). Reads a file provided by Instagram. It can
+  be imported offline and may be out of date by the time it arrives.
+- **Browser scan** (`scanner.py`). Reads the current lists through the browser.
+  Large accounts can take several minutes.
 
-## 9. De dónde sale la lista: dos fuentes, una sola regla
+Both update which accounts are in the current list via `in_current_export`. Reimporting
+preserves the kept list, action history, and each account's status.
 
-**Elegido:** dos fuentes que terminan en el mismo lugar.
+### Publishing results
 
-- **Export oficial** (`importer.py`): legal, no automatiza nada, pero tarda en llegar y queda
-  viejo.
-- **Escaneo** (`scanner.py`): datos del momento, pero es más automatización y es lento en
-  cuentas grandes.
+A canceled or incomplete scan leaves the previous list in place. Partial follower
+data could otherwise make an actual follower appear as a non-follower.
 
-Las dos hacen lo mismo al final: marcan qué cuentas están en la lista actual
-(`in_current_export`) **sin borrar nada**. "La sigo igual", el historial y el estado de cada
-cuenta sobreviven a una reimportación.
+The scanner reserves a row in `imports` with `complete = 0` before starting.
+Once the scan succeeds, one transaction updates the current account list and
+marks the import `complete = 1`.
 
-### La regla de oro: los datos parciales no reemplazan la lista
+### Comparing scan counts
 
-Si el escaneo se corta a la mitad (lo cancelaste, Instagram te frenó, se cerró la sesión),
-**no publica nada**. Con la lista de seguidores incompleta, gente que sí te sigue aparecería
-como que no, y podrías dejar de seguirla por error (un anti-objetivo).
+Instagram can count unavailable accounts that never appear in a dialog. After the
+list stops growing, the scan accepts a gap of at most 1% of the profile count,
+with a minimum allowance of two accounts. The UI reports the discrepancy, for
+example, “Instagram did not show 2 followers.”
 
-Para lograrlo, el escaneo se **reserva** primero como una fila en `imports` con
-`complete = 0`, y solo al final, en una única transacción, se marca `complete = 1` y se
-actualiza la lista. Es **todo o nada**: lo mismo que garantiza una transacción de base de
-datos, aplicado a un proceso de varios minutos.
+## 10. Testing
 
-### Tolerancia: exacto vs. "suficientemente completo"
+Tests use dependency injection to substitute external or slow components. Automated
+tests never contact Instagram.
 
-El contador del perfil cuenta cuentas desactivadas o restringidas que nunca aparecen en la
-lista, así que leído y contador casi nunca coinciden exacto. Se acepta el escaneo cuando la
-lista **dejó de crecer** y la diferencia es de como mucho 1% (mínimo 2 cuentas), y la UI avisa:
-"Faltaron 2 seguidores que Instagram no muestra". Es un compromiso explícito entre utilidad
-(que el escaneo termine alguna vez) y seguridad (no inventar datos), y cada unfollow lo seguís
-eligiendo vos.
-
----
-
-## 10. Testear sin tocar Instagram
-
-La regla del proyecto es que los tests **nunca** tocan Instagram real. La arquitectura lo hace
-posible con **inyección de dependencias**: las piezas lentas o externas entran por parámetro.
-
-| Pieza | En producción | En los tests |
+| Component | Runtime | Tests |
 |---|---|---|
-| Instagram | `InstagramSession` (Playwright) | `FakeInstagram`, o páginas HTML locales servidas a Chromium |
-| Reloj | `datetime.now` | un reloj falso que podés adelantar ("ya es mañana") |
-| Espera | `asyncio.sleep` | una función que no espera |
-| Azar de las pausas | `random.Random()` | uno con semilla fija |
+| Instagram | `InstagramSession` with Playwright | `FakeInstagram` or local HTML loaded in Chromium |
+| Clock | `datetime.now` | An adjustable fake clock |
+| Delay | `asyncio.sleep` | A function that returns immediately |
+| Randomized pacing | `random.Random()` | A generator with a fixed seed |
 
-Así se prueba en milisegundos que "al llegar al límite se frena y sigue mañana", sin esperar
-un día ni hacer cientos de unfollows de verdad.
+These substitutes let tests verify cases such as pausing at the daily limit and
+continuing the next day without waiting for a real midnight.
 
----
+## 11. Future scaling
 
-## 11. Si esto creciera
-
-Ninguna decisión es "la mejor" en abstracto: es la mejor **para este tamaño y estos riesgos**.
-Si Recíproco pasara a ser un producto con muchos usuarios:
-
-| Hoy | Mañana | Por qué |
+| Current design | Possible multi-user design | Reason |
 |---|---|---|
-| SQLite | PostgreSQL | Escrituras concurrentes de muchos usuarios |
-| Worker en el mismo proceso | Workers separados con un broker | Escalar y aislar fallas |
-| Polling cada 2 s | Server-Sent Events | Miles de pestañas abiertas |
-| Un perfil de navegador | Un perfil aislado por usuario, en máquinas separadas | Seguridad entre cuentas |
-| Hora local | UTC + zona horaria por usuario | Usuarios en varios países |
+| SQLite | PostgreSQL | Concurrent writes across users |
+| Worker in the web process | Separate workers with a broker | Scaling and failure isolation |
+| Two-second polling | Server-Sent Events | Many open browser tabs |
+| One browser profile | An isolated profile per user | Session separation |
+| Local timestamps | UTC plus each user's time zone | Daily limits across time zones |
 
-Lo que **no** cambiaría: el adaptador de Instagram aislado, la cola persistente, los frenos que
-no se reabren solos y la regla de que los datos parciales no reemplazan la lista. Esas son
-decisiones sobre *seguridad*, no sobre *tamaño*.
+A multi-user design would still benefit from the isolated Instagram adapter, a
+persistent queue, explicit resumes after blocks, and the rule that partial scans
+cannot replace the current list.
 
----
+## Glossary
 
-## Glosario rápido
-
-- **Monolito:** una sola aplicación desplegada como una unidad. No es una mala palabra: es el
-  punto de partida correcto para la mayoría de los proyectos.
-- **Event loop / `asyncio`:** un solo hilo que alterna entre tareas mientras esperan (red,
-  disco, `sleep`). Permite que la web y el worker convivan sin hilos.
-- **HTMX:** una librería que deja que el HTML haga pedidos y reemplace partes de la página con
-  la respuesta del servidor.
-- **Out-of-band swap:** una respuesta HTMX que, además del fragmento principal, actualiza
-  otros elementos de la página por `id`.
-- **Cola respaldada por base de datos:** los trabajos pendientes son filas de una tabla.
-- **Adaptador (patrón *adapter*):** una pieza que traduce entre tu app y un sistema externo,
-  para que el resto del código no dependa de sus detalles.
-- **`Protocol` (Python):** una interfaz por "forma": cualquier objeto con los métodos
-  correctos sirve, sin heredar de nada.
-- **Circuit breaker:** un interruptor que deja de llamar a un servicio que está fallando.
-- **Fail-safe:** ante un error o una duda, el sistema queda en el estado que no puede hacer
-  daño.
-- **Inyección de dependencias:** pasar las piezas externas (reloj, red, navegador) como
-  parámetros, para poder reemplazarlas en los tests.
+- **Monolith.** One application deployed as a unit.
+- **Event loop / `asyncio`.** Schedules tasks while others wait for network, disk, or timers.
+- **HTMX.** Lets HTML elements make requests and replace parts of a page with the response.
+- **Out-of-band swap.** An HTMX response updates other elements by ID alongside the main target.
+- **Database-backed job queue.** Pending jobs are rows in a database table.
+- **Adapter.** Translates between application code and an external system so their details stay separate.
+- **Python `Protocol`.** Defines which methods an object must provide to fit an interface.
+- **Circuit breaker.** Suspends calls to an external service when it fails.
+- **Fail-safe.** Moves the system to a safer state when an operation fails or its result is uncertain.
+- **Dependency injection.** Supplies components, such as clocks and browsers, as parameters so tests can replace them.

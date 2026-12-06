@@ -1,188 +1,196 @@
-# Spec: herramienta local para dejar de seguir a quien no te sigue en Instagram
+# Specification for a local Instagram unfollow tool
 
-Fecha: 2026-12-04 · Estado: **aprobada**
+Date: 2026-12-04 · Status: **Approved**
 
-## 1. Qué es y para qué
+## 1. Purpose
 
-Una app que corre **en tu compu**. Te muestra la lista de cuentas que seguís y que no te siguen.
-Al lado de cada una hay un botón **"Dejar de seguir"**. Lo tocás y el programa, por detrás, abre ese perfil
-en un navegador real con tu sesión y deja de seguirlo, sin que tengas que hacer nada más.
+Recíproco runs on your computer and shows the Instagram accounts you follow that do
+not follow you back. Select **Unfollow** next to an account to queue it. In the
+background, the app opens the profile in a browser using your signed-in Instagram
+session and verifies the unfollow. This saves the repetitive work of finding each
+profile and performing the action manually.
 
-**Por qué:** hacerlo a mano es tedioso (buscar cada perfil, entrar, tocar dos botones). Las apps que ya existen
-piden tu contraseña y suelen ser inseguras o hacer que Instagram te bloquee.
+The intended result is a quickly reviewable list and verified unfollows for the
+accounts you select, with your credentials entered directly on Instagram.
 
-**Éxito =** cargás tus datos, ves la lista en segundos y vas tocando "Dejar de seguir". Las cuentas
-desaparecen de Instagram de verdad, sin bloqueos y sin haber dado tu contraseña a nadie.
+## 2. Goals and scope
 
-## 2. Objetivos, no-objetivos y anti-objetivos
+### Goals
 
-**Objetivos**
-- Ver la lista de "no me siguen de vuelta", con búsqueda.
-- Armar esa lista desde el export oficial **o** escaneando tu perfil desde el navegador, sin esperar el export.
-- Dejar de seguir con un clic: la acción la ejecuta el programa en segundo plano.
-- Poder tocar "Dejar de seguir" en varias cuentas seguidas sin esperar: la app encola y maneja los tiempos.
-- Marcar cuentas como "La sigo igual" para que no vuelvan a aparecer en la lista.
-- Ver el estado de cada cuenta (en cola, hecho, error) y el progreso del día.
+- Show a searchable list of accounts that do not follow you back.
+- Build the list from an official export or a browser scan of your profile.
+- Queue individual unfollows immediately and process them in the background.
+- Let users keep following selected accounts and remove them from review.
+- Show each account's status and the day's progress.
 
-**No-objetivos (v1)**
-- Filtro por tipo de contenido (tech, etc.). Se descartó.
-- Botón que deje de seguir a todos sin revisión. "Encolar todas" existe, pero deja la cola en pausa para que canceles las que quieras conservar antes de reanudar.
-- Deploy en la nube, varios usuarios, app de celular.
-- Seguir cuentas, analizar métricas o cualquier otra acción en Instagram.
+### Out of scope for v1
 
-**Anti-objetivos (aunque funcione, esto sería un fracaso)**
-- Que Instagram bloquee o restrinja la cuenta.
-- Que el programa pida, guarde o envíe tu contraseña.
-- Que dejes de seguir a alguien que no elegiste.
+- Filtering by content category.
+- Bulk unfollowing without an opportunity for review. **Queue all** pauses the
+  queue so you can cancel accounts before resuming.
+- Cloud deployment, multiple users, and a mobile app.
+- Following accounts, analyzing metrics, or other Instagram actions.
 
-## 3. Decisiones tomadas
-- **Enfoque:** opción 1, Python + Playwright, corriendo local. (Recomendada y aceptada al pedir el plan.)
-- **Unfollow automático por detrás:** pediste que con un botón se haga todo solo.
-- **Sin filtro de contenido:** "el extra no importa".
-- **Herramienta de desarrollo:** se programa con T3 Code (la app para programar con agentes). No cambia el stack.
-- **Base de datos: SQLite** (comparado con PostgreSQL). App local de un solo usuario: SQLite es un archivo, no necesita servidor ni Docker y alcanza de sobra para este volumen.
-- **Límites:** **sin pausa** entre unfollows y **sin límite por día** (configurables).
-- **Nombre:** la app se llama **Recíproco** en la UI. El repo y el paquete de Python se llaman `reciprocal`.
-- **Repo público en GitHub:** `reciprocal-instagram`.
-- **Idioma y convenciones:** todo el código (identificadores, comentarios, docstrings), los mensajes de commit y los PRs van en **inglés**. Los commits siguen **Conventional Commits** (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`). Los textos de la UI quedan en **español rioplatense**, como en el diseño.
-- **De dónde sale la lista, dos fuentes en la v1:**
-  - **Principal: el export oficial de tus datos** de Instagram (JSON). Es legal y no hace falta automatizar nada para leerlo. Contra: tarda en llegar y queda desactualizado.
-  - **Plan B: escaneo desde el navegador** (sección 6.2). Lee tus listas de seguidores y seguidos en el momento, con la misma sesión. Contra: es lento en cuentas grandes y es más automatización.
-- **Cola sin demora para vos:** tocás "Dejar de seguir" en todas las que quieras, cada una pasa al instante a "En cola" y la app controla los tiempos entre unfollows.
-- **Navegador:** Playwright con **perfil persistente** en una carpeta local y ventana **visible**. Iniciás sesión vos una vez; con la ventana visible se nota menos como bot y ves lo que pasa.
+### Outcomes to avoid
 
-## 4. Decisiones técnicas (propuestas por Claude y aceptadas)
+- Instagram blocking or restricting the account.
+- Recíproco requesting, storing, or sending the user's Instagram password.
+- Unfollowing accounts the user did not choose.
 
-| Tema | Decisión | Por qué |
+## 3. Product decisions
+
+- **Deployment.** Run locally with Python and Playwright.
+- **Unfollows.** After you queue an account, the worker handles the browser interaction.
+- **Tooling.** The project was developed with T3 Code. The app has no runtime dependency on it.
+- **Storage.** Use SQLite for a single local user. It requires neither a database server nor Docker.
+- **Queue defaults.** No delay between unfollows and no daily unfollow cap. Both are configurable in `config.py`.
+- **Names.** The app is **Recíproco**, the Python package is `reciprocal`, and the public GitHub repository is `reciprocal-instagram`.
+- **Language.** Code, comments, documentation, interface copy, commit messages, and pull requests use English. Commits follow Conventional Commits.
+- **Data sources.** The official JSON export is the primary source. It can take time to arrive and become out of date. The browser scan is an alternative for current data and takes longer on large accounts.
+- **Browser session.** Playwright runs a visible Chromium window with a persistent local profile. The user signs in manually and can see what the browser does.
+
+## 4. Technical decisions
+
+| Topic | Decision | Rationale |
 |---|---|---|
-| Lenguaje y versión | Python 3.12, dependencias con `uv` | Moderno y simple. |
-| Backend | FastAPI | Liviano, async y bueno para portfolio. |
-| Frontend | HTML + HTMX servido por FastAPI (sin React) | Una sola tecnología, sin build. Alcanza para una lista con botones. |
+| Python and dependencies | Python 3.12 with `uv` | A single tool manages the runtime and dependencies |
+| Web backend | FastAPI | Lightweight asynchronous web routing |
+| Frontend | Jinja-rendered HTML and HTMX, served by FastAPI | A browser UI without a separate build |
 
-**Propuestas de Claude para el escaneo (sección 6.2), se pueden ajustar:**
+### Browser scan
 
-| Tema | Decisión | Por qué |
+| Topic | Decision | Rationale |
 |---|---|---|
-| Cómo se leen las listas | Escuchando las respuestas JSON que la web de Instagram ya pide mientras se scrollea; el DOM solo como respaldo | Los datos llegan completos y estructurados, y se rompe menos que leer el HTML. No se llama a ningún endpoint por fuera de lo que hace la propia página. |
-| Ritmo | Pausa aleatoria de **2 a 5 s** entre scrolls | Parecido a una persona scrolleando, para no activar límites. |
-| Frecuencia | Máximo **2 escaneos por día** | Cada escaneo de una cuenta grande son cientos de cargas. |
-| Convivencia con la cola | Mientras escanea, la cola se pausa y se reanuda sola al terminar | Usan el mismo navegador y no deben pisarse. |
+| Reading lists | Listen to the JSON responses the page receives while scrolling, with the DOM as a fallback | The page supplies structured data through its existing requests |
+| Pace | Random delay of two to five seconds between scrolls | Limit the rate of loading more results |
+| Frequency | Up to two scan attempts per day | Large accounts can require many requests |
+| Queue coordination | Hold the queue during a scan and release the scan hold when it finishes | The worker and scanner share one browser session |
 
-## 5. Cómo se usa
+## 5. User workflow
 
-1. Corrés `uv run app` y se abre `http://localhost:8000`.
-2. **Primera vez:** botón "Conectar Instagram". Se abre una ventana de Chromium en instagram.com, iniciás sesión vos y la sesión queda guardada en `./browser-profile/`.
-3. Cargás la lista por uno de los dos caminos:
-   - **Export:** en Instagram, Centro de cuentas → Tu información y permisos → *Descargar tu información* → solo "Seguidores y seguidos", **formato JSON**, desde el principio. Cuando llega, subís el zip (o los JSON).
-   - **Escanear ahora:** botón "Escanear desde Instagram". La app recorre tus seguidores y seguidos en el navegador y muestra el progreso.
-4. Aparece la lista de quién no te sigue.
-5. Tocás **"Dejar de seguir"** en todas las que quieras, sin esperar entre una y otra. Cada una pasa al instante a "En cola" y un worker las procesa de a una, con pausas.
-6. Cada fila cambia de estado (en cola → procesando → hecho ✓ o error ✗) sin recargar la página.
+1. Run `uv run app` and open <http://localhost:8000>.
+2. Select **Connect Instagram** to sign in manually in a Chromium window. The session is saved in `./browser-profile/`. An export can be imported before signing in.
+3. Load account data in either of these ways:
+   - In Instagram, go to **Accounts Center → Your information and permissions → Export your information**. Request **Followers and following** for **All time** in **JSON** format. Upload the ZIP or the individual JSON files.
+   - Select **Scan Instagram** and follow the progress while the browser reads your followers and following lists.
+4. Select **Review accounts** to open the list.
+5. Select **Unfollow** for each account you want to queue. The row changes to **Queued** immediately. The worker processes one account at a time.
+6. The row updates as the worker processes it, without a full page reload.
 
-## 6. Funcionalidades
+## 6. Features
 
-### 6.1 Importar el export
-- Acepta el `.zip` completo o los archivos sueltos `followers_1.json` (puede haber `followers_2.json`, etc.) y `following.json`.
-- El parser tolera las variantes de formato que usó Instagram en distintas épocas (usuario en `string_list_data[].value` o en `title`).
-- Calcula `no_me_siguen = seguidos − seguidores`, comparando usernames en minúsculas.
-- Guarda la fecha del export y la muestra ("Datos del 02/12/2026").
-- Reimportar un export nuevo actualiza la lista sin perder la lista de "la sigo igual" ni el historial.
+### 6.1 Import an export
 
-### 6.2 Escanear desde Instagram (plan B)
-- Botón **"Escanear desde Instagram"**, en el primer uso y junto a "Actualizar datos" en la pantalla principal.
-- Con la sesión guardada, abre tu perfil, abre el diálogo de **Seguidos**, lo scrollea hasta el final y después hace lo mismo con **Seguidores**.
-- Junta los usernames escuchando las respuestas JSON que la propia página recibe al scrollear. Si no las encuentra, lee el DOM como respaldo.
-- Muestra el progreso en vivo: "Leyendo seguidos: 420 de 1.204". El total sale del contador de tu perfil.
-- Se puede **cancelar**. Un escaneo incompleto **no** reemplaza la lista, porque con datos parciales aparecerían cuentas que sí te siguen.
-- Al terminar, actualiza la lista igual que un export nuevo: conserva "la sigo igual" y el historial, y la marca como "Escaneado el 04/12/2026 14:30".
-- Los escaneos de seguidos no traen "desde cuándo lo seguís". Si hay un export previo, se conserva esa fecha; si no, se muestra vacía.
-- Usa los mismos frenos de seguridad que el worker (6.4) y el ritmo y los límites de la sección 4.
+- Accept the complete ZIP or individual files such as `followers_1.json`, `followers_2.json`, and `following.json`.
+- Support Instagram export format variants, including usernames in `string_list_data[].value` or `title`.
+- Compute following minus followers, comparing usernames in lowercase.
+- Store and show the export date, for example, “Export from Dec 2, 2026.”
+- Preserve the kept list and action history when importing a newer export.
 
-### 6.3 La lista
-- Columnas: username (con link al perfil), desde cuándo lo seguís (timestamp del export), estado y acciones.
-- Búsqueda por username y orden por fecha o por nombre.
-- Acciones por fila:
-  - **Dejar de seguir:** pasa a la cola.
-  - **La sigo igual:** sale de la lista. Se puede ver y deshacer desde una pestaña aparte.
-  - **Cancelar:** solo mientras está en cola.
-- Arriba: contador "X no te siguen · Y dejadas de seguir hoy · Z en cola" y un botón **Pausar / Reanudar**.
+### 6.2 Scan Instagram
 
-### 6.4 La cola y el worker (el que hace el trabajo por detrás)
-**Cómo se comporta la cola:**
-- Tocar "Dejar de seguir" **responde al instante**: la cuenta pasa a "En cola" sin esperar a Instagram. Podés encolar todas las que quieras seguidas.
-- El worker procesa de a una, en el orden en que las encolaste.
-- La cola **se guarda en SQLite**. Si cerrás la app, al abrirla sigue donde quedó.
-- Al llegar al límite diario, lo que queda en cola **espera al día siguiente** y no se pierde. La UI lo dice: "Límite de hoy alcanzado. Seguimos mañana con 12 en cola".
-- La app tiene que estar abierta para que la cola avance.
+- Offer **Scan Instagram** on the setup page and the main list.
+- Open the signed-in profile. Read the **Following** dialog first, then the **Followers** dialog.
+- Collect usernames from the structured responses received while the page scrolls. Fall back to the DOM when those responses are unavailable.
+- Show live progress using the total from the profile counter, for example, “Reading following: 420 of 1,204.”
+- Support **Cancel scan**. A canceled or incomplete scan leaves the previous list in place because partial follower data can give misleading results.
+- On success, update the list, preserve kept accounts and history, and show the scan time, for example, “Scanned on Dec 4, 14:30.”
+- Preserve any follow dates from a previous export. A scan does not supply follow dates.
+- Use the pacing and frequency in section 4 and share the safeguards in section 6.4.
 
-Por cada cuenta en la cola:
-1. Abre `https://www.instagram.com/<username>/`.
-2. Busca el botón del estado de seguimiento ("Siguiendo" / "Following").
-   - Si ya dice "Seguir" / "Follow": la marca **ya no la seguías** y sigue con la próxima.
-   - Si el perfil no existe: la marca **cuenta no encontrada**.
-3. Hace clic en "Siguiendo" y después en "Dejar de seguir" / "Unfollow" en el menú.
-4. **Verifica** que el botón ahora diga "Seguir". Solo así la marca **hecho**.
-5. Sigue con la próxima sin esperar.
+### 6.3 Review the list
 
-**Frenos de seguridad, que pausan todo y avisan en la UI:**
-- Instagram muestra "Intentá más tarde", "Action blocked", un challenge o una verificación.
-- La sesión se cerró: aparece la pantalla de login.
-- Se llegó al límite diario.
-- 3 errores seguidos.
+- Show the username and profile link, follow date when available, status, and actions.
+- Search by username and sort by date or username.
+- **Unfollow** queues the account.
+- **Keep** removes the account from the review list. Undo this from the **Kept** tab.
+- **Cancel** removes an account while it is waiting in the queue.
+- Show how many accounts do not follow back, the number unfollowed today, the queue length, and **Pause** or **Resume**.
 
-Los selectores deben funcionar con Instagram en **español e inglés** y estar en un solo módulo, para ajustarlos fácil si Instagram cambia su web.
+### 6.4 Queue and worker
 
-## 7. Datos (SQLite)
-- `accounts`: username, followed_since, en_export_actual (bool), status (`pendiente` | `en_cola` | `procesando` | `hecho` | `ya_no_seguia` | `no_encontrada` | `error`), last_error, updated_at
-- `keep_list`: username, added_at
-- `actions_log`: username, acción, resultado, timestamp (sirve para el límite diario y el historial)
-- `imports`: fuente (`export` | `escaneo`), fecha_datos, importado_en, cantidades, completo (bool)
-- `queue`: username, encolada_en, orden (sobrevive a reinicios)
+Selecting **Unfollow** immediately returns a row marked **Queued**. The worker
+handles accounts one at a time in queue order. The queue persists in SQLite across
+restarts. The app must be running to process it. If a configured daily limit is
+reached, the remaining accounts wait for the next local day.
 
-## 8. Estructura del repo
-```
-reciprocal/
+For each queued account:
+
+1. Open `https://www.instagram.com/<username>/`.
+2. Check the follow state. If the profile already offers **Follow**, record that you were already not following it. If the profile is unavailable, record that outcome.
+3. Select **Following**, then **Unfollow**. Handle the confirmation when Instagram requires it.
+4. Verify the profile now offers **Follow** before recording the action as complete.
+5. Continue with the next queued account, respecting any configured delay.
+
+The worker pauses and notifies the user when Instagram blocks an action, asks
+the user to try again later, requests verification, or shows the sign-in screen.
+Three consecutive errors also pause the worker. A configured daily cap holds
+the queue until the next local day.
+
+Keep all selectors in `src/reciprocal/instagram.py` and support Instagram in English
+and Spanish.
+
+## 7. SQLite data model
+
+- `accounts`. Username, follow date, current-list membership, status, last error, and update time. Status values include `pending`, `queued`, `processing`, `done`, `not_following`, `not_found`, and `error`.
+- `keep_list`. Username and the date it was added.
+- `actions_log`. Username, action, result, and timestamp for the daily limit and history.
+- `imports`. Source, data date, import time, counts, and completion flag.
+- `queue`. Username, enqueue time, and position. Rows persist across restarts.
+
+## 8. Repository layout
+
+```text
+reciprocal-instagram/
   pyproject.toml
-  README.md               # GIF de demo + cómo exportar los datos + advertencias
+  README.md               # Setup, usage, and project links
   src/reciprocal/
-    main.py               # FastAPI: rutas y arranque del worker
-    importer.py           # parseo del export → listas
-    db.py                 # SQLite
-    worker.py             # cola, pausas, límites, frenos
-    instagram.py          # Playwright: login, unfollow, escaneo, detección de estados (selectores acá)
-    scanner.py            # escaneo de seguidores/seguidos: progreso, cancelación, merge con la lista
-    templates/            # HTML + HTMX
+    main.py               # FastAPI routes and worker lifecycle
+    importer.py           # Export parsing and account comparison
+    db.py                 # SQLite schema and queries
+    worker.py             # Queue, delays, limits, and safeguards
+    instagram.py          # Playwright sign-in, unfollows, scans, and selectors
+    scanner.py            # Scan progress, cancellation, and result publication
+    templates/            # Jinja templates and HTMX
   tests/
-    fixtures/             # exports de ejemplo (formatos viejos y nuevos)
+    fixtures/             # Example exports in old and new formats
     test_importer.py
-    test_worker.py        # lógica de cola y límites, con instagram.py simulado
-    test_scanner.py       # escaneo con respuestas grabadas: completo, cancelado, bloqueado
+    test_worker.py        # Queue and limits with simulated Instagram
+    test_scanner.py       # Complete, canceled, and blocked scans
 ```
-`browser-profile/` y la base de datos van en `.gitignore`: tienen tu sesión.
 
-## 9. Pruebas
-- **Automáticas:** parser (formatos de export, mayúsculas, archivos múltiples), cálculo de la lista, cola (persistencia, paso al día siguiente), límite diario, frenos y escaneo (completo, cancelado, bloqueado), todo con el navegador simulado.
-- **Manual:** dejar de seguir 2 o 3 cuentas de prueba y verificarlo en la app de Instagram. Escanear la cuenta real una vez y comparar los totales con los contadores del perfil. No hay forma de testear Instagram real automáticamente.
+Git ignores `browser-profile/` and the SQLite database because they contain local
+session and account data.
 
-## 10. Etapas
-1. Importar el export, armar la lista en la UI y la lista de "la sigo igual" (sin Instagram todavía).
-2. Conectar Playwright: login con perfil persistente y unfollow de **una** cuenta con verificación.
-3. Worker con cola persistente, pausas, límite diario (con paso al día siguiente), frenos y estados en vivo en la UI.
-4. Escaneo desde Instagram (plan B): progreso, cancelación y convivencia con la cola.
-5. README con GIF, tests y cosas finales.
+## 9. Verification
 
-## 11. Riesgos (aceptados)
-- **Va contra los términos de uso de Instagram.** Los límites bajan el riesgo pero no lo eliminan: hay una advertencia visible en la app y en el README.
-- **Instagram cambia su web** y se rompen los selectores. Por eso están aislados en `instagram.py`.
-- **El export queda viejo.** Si alguien te siguió después, igual podría aparecer en la lista. Se mitiga con el escaneo (6.2), que trae los datos del momento.
-- **El escaneo es más automatización.** Scrollear listas largas también tiene límites en Instagram. Se mitiga con el ritmo lento, el máximo de 2 por día y los mismos frenos que el worker.
-- **Cuentas muy grandes** (miles de seguidores) pueden tardar muchos minutos en escanearse. Para esas, el export sigue siendo el camino recomendado.
+- **Automated tests.** Cover formats, case-insensitive usernames, multiple export files, list computation, queue persistence, next-day rollover, daily limits, automatic pauses, and scan outcomes. All tests use simulated Instagram.
+- **Manual verification.** Use a small set of test accounts to verify individual unfollows and compare scan totals against the profile counters.
 
-## 12. Diseño de la UI
-El diseño visual está definido en `design/HANDOFF.md` (tokens, pantallas, estados y accesibilidad), con las
-pantallas de referencia en `design/Main.dc.html` y `design/Conectar.dc.html`. La UI se implementa siguiendo ese
-documento, con HTML + HTMX como dice la sección 4. Los `.dc.html` son referencia visual, no código para copiar.
+## 10. Stages
 
-## 13. Queda a criterio del que lo construye
-- Selectores exactos de Playwright.
-- Valores por defecto finos (pausas y límite) dentro de rangos conservadores.
+1. Import an export, build the review list, and support keeping accounts.
+2. Connect Playwright with a persistent profile and verify a single unfollow.
+3. Add a persistent queue, configurable pacing and daily limits, automatic pauses, and live statuses.
+4. Add browser scanning, progress, cancellation, and coordination with the queue.
+5. Document setup and usage and complete the final tests.
+
+## 11. Risks
+
+- Automated Instagram activity can trigger restrictions. Review the [Instagram Terms of Use](https://help.instagram.com/581066165581870) before scanning or unfollowing.
+- Changes to the Instagram website can break selectors. Keep the selectors isolated in `instagram.py`.
+- Exports can become stale. Someone who followed you after the export can still appear in the review list until you refresh your data.
+- A browser scan adds browser activity. Scan pacing, the daily scan limit, and automatic pauses limit how far a scan can proceed.
+- Accounts with thousands of followers can take several minutes to scan. The export remains the recommended input for those accounts.
+
+## 12. User interface
+
+The [design handoff](../../design/HANDOFF.md) covers visual tokens, layouts, states,
+and accessibility. The [list](../../design/Main.dc.html) and [setup](../../design/Setup.dc.html)
+mockups are visual references. Implement the app in Jinja and HTMX, as described in
+section 4.
+
+## 13. Implementation choices
+
+- Exact Playwright selectors.
+- Implementation details for configurable pacing and limits.

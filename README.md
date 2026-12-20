@@ -18,7 +18,7 @@ Open <http://localhost:8000>.
 2. Select **Review accounts**. Use **Keep** to set an account aside or **Unfollow** to add it to the queue.
 3. Use **Cancel** to remove a waiting account from the queue. **Queue all** pauses the queue so you can review it before selecting **Resume**.
 
-Your Instagram session and account data stay on your computer. Automated actions can trigger Instagram restrictions. [Instagram Terms of Use](https://help.instagram.com/581066165581870)
+Your Instagram session and account data stay on your computer. The session is saved in `browser-profile/`, so don’t share that folder; select **Disconnect** to delete it. Automated actions can trigger Instagram restrictions. [Instagram Terms of Use](https://help.instagram.com/581066165581870)
 
 ## Download your Instagram JSON export
 

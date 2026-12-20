@@ -246,6 +246,8 @@ def create_app(
         initials=initials, avatar_color=avatar_color, row_id=row_id, account_error=account_error,
     )
 
+    templates.env.globals["has_session"] = lambda: getattr(session, "has_session", False)
+
     def get_conn() -> Iterator[sqlite3.Connection]:
         conn = db.connect(db_path)
         try:
@@ -411,6 +413,16 @@ def create_app(
             request, "_connect.html",
             {"waiting": session.is_open and not runtime.connected_as, "connected_as": runtime.connected_as},
         )
+
+    @app.post("/disconnect")
+    async def disconnect():
+        """Sign out on this computer. Lists and history stay."""
+        if runtime.scanning or runtime.worker.snapshot().processing:
+            raise HTTPException(409)
+        runtime.worker.pause()
+        await session.disconnect()
+        runtime.connected_as = None
+        return Response(headers={"HX-Redirect": "/setup"})
 
     # --- Scan (spec 6.2) ------------------------------------------------------
 

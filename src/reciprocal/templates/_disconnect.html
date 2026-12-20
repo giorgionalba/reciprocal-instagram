@@ -1,0 +1,7 @@
+{#- Deletes the saved Instagram session. Refused while the browser is working. -#}
+{% if has_session() %}
+  <button type="button" class="btn btn--outline" hx-post="/disconnect" hx-swap="none"
+          hx-confirm="Disconnect Instagram? This deletes the saved session from this computer. Your lists and history stay."
+          hx-on::response-error="this.nextElementSibling.hidden = false">Disconnect</button>
+  <span class="muted" role="alert" hidden>Instagram is busy. Pause the queue or cancel the scan, then try again.</span>
+{% endif %}

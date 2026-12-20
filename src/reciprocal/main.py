@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -31,6 +32,7 @@ from reciprocal.worker import Limits, PauseReason, Worker
 PACKAGE_DIR = Path(__file__).parent
 USERNAME = re.compile(r"^[a-z0-9._]{1,30}$")
 TABS = ("pending", "kept", "history")
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 AVATAR_COLORS = ("#FDE2EC", "#FFE8D1", "#E6E0FA", "#DDEBFF", "#FFF2C7", "#DFF3E4")
@@ -169,6 +171,29 @@ class Runtime:
         self.worker.brake(result.reason)
 
 
+# --- Request guard ------------------------------------------------------------
+
+
+def rejection(request: Request) -> int | None:
+    """Status code for a request that did not come from this app, else None.
+
+    Other websites open in the same browser can send requests to localhost. The Host
+    check stops DNS rebinding; the origin checks stop cross-site actions. Tools such
+    as curl send neither header and stay allowed.
+    """
+    host = request.headers.get("host", "")
+    if urlsplit(f"//{host}").hostname not in LOCAL_HOSTS:
+        return 400
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return None
+    origin = request.headers.get("origin")
+    if origin is not None and origin != f"{request.url.scheme}://{host}":
+        return 403
+    if request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+        return 403
+    return None
+
+
 # --- App ----------------------------------------------------------------------
 
 
@@ -207,6 +232,13 @@ def create_app(
 
     app = FastAPI(title="Recíproco", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.runtime = runtime
+
+    @app.middleware("http")
+    async def only_own_requests(request: Request, call_next):
+        if status := rejection(request):
+            return Response(status_code=status)
+        return await call_next(request)
+
     app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
     templates.env.filters.update(

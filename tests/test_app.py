@@ -19,7 +19,7 @@ def db_path(tmp_path):
 
 @pytest.fixture
 def client(db_path):
-    return TestClient(create_app(db_path))
+    return TestClient(create_app(db_path), base_url="http://localhost")
 
 
 def upload_zip(client, headers=None):

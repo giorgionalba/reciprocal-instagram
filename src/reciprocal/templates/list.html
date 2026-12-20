@@ -6,6 +6,7 @@
   {% if connected_as %}<span class="connected"><span class="dot" aria-hidden="true"></span>Connected as @{{ connected_as }}</span>{% endif %}
   <span class="header-date">{{ data_label }}</span>
   <div class="header-actions">
+    {% include "_disconnect.html" %}
     <a class="btn btn--outline" href="/setup">Upload export</a>
     <button type="button" class="btn btn--secondary" hx-post="/scan" hx-target="#alerts" hx-swap="innerHTML"
             hx-disabled-elt="this" {% if scanning %}disabled{% endif %}>Scan Instagram</button>

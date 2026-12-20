@@ -3,6 +3,7 @@
 import asyncio
 import random
 import re
+import shutil
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -155,13 +156,32 @@ class InstagramSession:
 
     async def close(self) -> None:
         async with self._lock:
-            try:
-                if self._context:
-                    await self._context.close()
-            finally:
-                if self._driver:
-                    await self._driver.stop()
-                self._page = self._context = self._driver = None
+            await self._shut_down()
+
+    async def disconnect(self) -> None:
+        """Close the browser and delete the saved session."""
+        async with self._lock:
+            await self._shut_down()
+            # The path is configurable: only ever delete a Chromium profile.
+            if self._is_profile():
+                shutil.rmtree(self.profile)
+
+    async def _shut_down(self) -> None:
+        try:
+            if self._context:
+                await self._context.close()
+        finally:
+            if self._driver:
+                await self._driver.stop()
+            self._page = self._context = self._driver = None
+
+    def _is_profile(self) -> bool:
+        return (self.profile / "Local State").is_file()
+
+    @property
+    def has_session(self) -> bool:
+        """Whether there is a browser session to disconnect."""
+        return self.is_open or self._is_profile()
 
     async def open_login(self) -> None:
         async with self._lock:

@@ -63,7 +63,7 @@ def fake():
 
 @pytest.fixture
 def client(tmp_path, fake):
-    with TestClient(create_app(tmp_path / "app.db", instagram=fake, limits=FAST)) as client:
+    with TestClient(create_app(tmp_path / "app.db", instagram=fake, limits=FAST), base_url="http://localhost") as client:
         upload(client)
         yield client
 
@@ -95,7 +95,7 @@ def test_cancel_while_queued(client, fake):
 
 def test_block_shows_banner_and_resume(tmp_path):
     fake = FakeInstagram(Status.BLOCKED)
-    with TestClient(create_app(tmp_path / "app.db", instagram=fake, limits=FAST)) as client:
+    with TestClient(create_app(tmp_path / "app.db", instagram=fake, limits=FAST), base_url="http://localhost") as client:
         upload(client)
         client.post("/accounts/lucia.codes/unfollow")
         assert wait_for(lambda: 'role="alert"' in client.get("/live").text)
